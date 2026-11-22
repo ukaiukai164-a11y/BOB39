@@ -1,0 +1,50 @@
+# BOB39
+
+**Physical Dice-Based Verifiable Bare-Metal Trust-Minimized Offline BIP-39 and Monero Seed Generator**
+
+**Status:** Design phase / pre-implementation  
+**Last updated:** 2026-11-18
+
+BOB39は、物理6面サイコロを秘密情報のエントロピー源とし、安価な非無線マイコンでオフラインのシードフレーズを生成するためのベアメタルC++ OSSプロジェクトです。
+
+初回MVPの対象は、**BIP-39英語24語、Monero Legacy英語25語、Monero Polyseed英語16語**です。取引署名、ウォレットの常時運用、秘密鍵の永続保存は行いません。
+
+**開発中の注意：** 現時点では文書・設計段階です。ソフトウェア、ファームウェア、RP2350実機による秘密生成の安全性は検証・保証されていません。試作・テストには公開ダミー値のみを用い、実際の資金を管理する秘密を作らないでください。
+
+## ドキュメント
+
+| ファイル | 内容 |
+|---|---|
+| [`docs/VISION.md`](docs/VISION.md) | プロジェクトの使命・理念・適用範囲（ユーザー提示のv0.2） |
+| [`docs/USER_REQUIREMENTS.md`](docs/USER_REQUIREMENTS.md) | 利用者要求（21件） |
+| [`docs/SYSTEM_REQUIREMENTS.md`](docs/SYSTEM_REQUIREMENTS.md) | MVPの検証可能なMust要件（56件） |
+| [`docs/CRYPTO_SPEC.md`](docs/CRYPTO_SPEC.md) | サイコロの数学的変換と3形式の符号化仕様 |
+| [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) | 攻撃者・信頼境界・保護と限界 |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Portable Core、UI、RP2350、秘密管理の構成 |
+| [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md) | テスト75件・G0〜G6受入ゲート |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | 実装順序と並行開発計画 |
+| [`docs/FUTURE_IMPROVEMENTS.md`](docs/FUTURE_IMPROVEMENTS.md) | 初回MVP外の改善候補 |
+
+## 現在の設計方針
+
+- Raspberry Pi Pico 2 H / RP2350、SSD1306系OLED、**LEFT／RIGHT／ENTERの3ボタン**。
+- 物理サイコロだけを秘密の乱数源とする共通棄却サンプリング（102／99／60回の方式案）。
+- Polyseedの作成時期は年月選択（初期カーソル2026年12月）で設定。RTCの自動時刻取得は用いない。
+- 秘密保持中は最後の有効な新規押下から5分で警告、30秒後に自動消去。警告中は任意の3ボタンで解除し、新たに5分を計測。
+- 本体SRAMとOLED GDDRAMの秘密情報を適切に消去し、消去未確認時は新規生成を禁止する。
+- 開発時はOTPに不可逆設定を行わない構成A。本番の推奨第一候補として、**別基板で構成Bを検証**する。利用者所有の署名鍵、自己ビルド・更新可能性を重視。
+- ソース・再ビルド方法・テストベクトル・ビルド済みファームウェアを、検証可能な形で公開する計画。
+
+## 最初に着手する内容
+
+`docs/ROADMAP.md` の **P0 → P1-H（入出力PoC）とP1-C（Host C++ Core）の並行開発** を参照してください。仕様が未確定の箇所は`PROPOSED`または`OPEN`として扱い、実装上の既定値を正式な決定に置き換えないでください。
+
+---
+
+*本READMEは設計書の索引です。個別仕様は該当文書を正本とします。*
+
+## 検証とビルドの公開方針
+
+実装済みのC++ソース、独立テスト、公開テストベクトル、再現可能ビルドに必要な設定・手順、および製品の安全性を理解するための設計資料を公開する。開発者固有のAIエージェント設定やローカル操作手順は製品仕様ではないため、配布対象から除く。
+
+**現時点では設計段階であり、C++ビルド・Monero互換性テスト・RP2350実機検証は未実施。** 実装の進捗に合わせてビルド手順と実行可能なCIを追加する。

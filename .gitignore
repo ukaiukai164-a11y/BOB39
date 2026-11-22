@@ -1,0 +1,50 @@
+# BOB39 — repository exclusions
+# Keep public source, specifications, test vectors, and reproducible-build tooling in Git.
+
+# Generated build artifacts and local editor state
+/build/
+/build-*/
+/out/
+/.cache/
+/.vscode/
+/.idea/
+*.o
+*.obj
+*.elf
+*.map
+*.uf2
+*.bin
+*.hex
+*.pyc
+__pycache__/
+.DS_Store
+
+# Local Codex harness (NOT part of the public BOB39 repository)
+/.codex/
+/AGENTS.md
+/docs-local/
+
+# Local-only documentation/harness checks and snapshots
+/verification/
+/docs/DOCUMENT_CONSISTENCY_REPORT.md
+/DOCUMENT_CONSISTENCY_REPORT.md
+
+# The initial workflow depends on local-only verification scripts.
+# Replace it with public C++ build/test CI when the implementation begins.
+/.github/workflows/foundation.yml
+
+# Credentials, signing keys, and non-public seed material
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.asc
+*.key
+id_ed25519
+id_rsa
+*.seed
+*.mnemonic
+/secrets/
+/private/
