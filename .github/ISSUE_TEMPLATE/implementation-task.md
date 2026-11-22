@@ -22,4 +22,4 @@ labels: implementation
 ## Owner decisions required before work
 
 ## PR notes
-Use a feature branch. A Draft PR is the deliverable; never auto-merge.
+Use a task branch. The owner specifies which operations are authorized (commit, push, Draft PR, subsequent updates). For local-only work, report to the owner. Only the owner merges.
