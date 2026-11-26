@@ -182,12 +182,12 @@ bool SessionController::step(Action action, uint64_t now_ms) {
         if (elapsed >= duration) {
             const bool landing = animating();
             finish_transition();
-            if (landing) changed_pages_ = {carousel_page, hint_last_page};
+            if (landing) changed_pages_ = {marker_page, hint_last_page};
             return true;
         }
         if (animating() && elapsed >= slide_elapsed_ + UiTiming::frame_ms) {
             slide_elapsed_ = static_cast<unsigned>(elapsed);
-            changed_pages_ = {carousel_page, carousel_page};
+            changed_pages_ = {marker_page, carousel_page};
             return true;
         }
         return false;
@@ -201,7 +201,7 @@ bool SessionController::step(Action action, uint64_t now_ms) {
         if (carousel_screen()) {
             // Hints on pages 5 and 6 can change when moving off an invalid
             // month or an unavailable action. The header and footer stay put.
-            changed_pages_ = {carousel_page, hint_last_page};
+            changed_pages_ = {marker_page, hint_last_page};
             slide_direction_ = action == Action::Next ? 1 : -1;
             transition_start_ = now_ms;
             slide_elapsed_ = 0;

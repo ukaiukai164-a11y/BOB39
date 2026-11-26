@@ -52,6 +52,17 @@ int half_width(const char* item) {
     return static_cast<int>(std::strlen(item)) * Frame::glyph_pitch / 2;
 }
 
+void draw_pair(Frame& frame, int page, int focus, int left, const char* first,
+               int right, const char* second) {
+    if (focus == 0) {
+        frame.text_at(page, right - half_width(second), second);
+        frame.selected_label(page, left, first);
+    } else {
+        frame.text_at(page, left - half_width(first), first);
+        frame.selected_label(page, right, second);
+    }
+}
+
 // Leave a visible gap between long labels and space short labels evenly.
 int spacing(int half_a, int half_b) {
     const int natural = half_a + half_b + 8;
@@ -74,7 +85,6 @@ void SessionController::draw_carousel(Frame& frame) const {
                           (duration * duration);
         center -= slide_direction_ * moved;
     }
-    frame.text_at(carousel_page, center - center_half, label(screen_, focus_, digits));
     // Render only visible neighbors, including the entering item around wrap.
     for (int direction : {-1, 1}) {
         int index = focus_;
@@ -92,13 +102,11 @@ void SessionController::draw_carousel(Frame& frame) const {
             previous_half = half;
         }
     }
+    frame.selected_label(carousel_page, center, label(screen_, focus_, digits));
 }
 void SessionController::draw(Frame& f) const {
     f.clear();
-    if (carousel_screen()) {
-        f.text_at(3, Frame::width / 2 - 2, "V");
-        draw_carousel(f);
-    }
+    if (carousel_screen()) draw_carousel(f);
     switch (screen_) {
     case Screen::Start:
         f.line(0).text(profile_ == Profile::ShortUI ? "H5 NAVIGATION" :
@@ -125,7 +133,7 @@ void SessionController::draw(Frame& f) const {
         f.line(1).number(year_).text("-").number(month_);
         f.line(3).text("MANUAL / NO CLOCK");
         f.line(4).text("USE ACTUAL OR EARLIER");
-        f.line(6).text(focus_ == 0 ? "> OK" : "> UNDO TO MONTH");
+        draw_pair(f, 6, focus_, 18, "OK", 82, "UNDO TO MONTH");
         return;
     case Screen::Dice:
     case Screen::RollDice:
@@ -149,7 +157,7 @@ void SessionController::draw(Frame& f) const {
         f.line(1).number(words_total(format_)).text(" DUMMY WORDS");
         const WordPage page = word_page(format_, focus_);
         if (!page.size) {
-            f.line(4).text("> FINISH");
+            f.selected_label(4, Frame::width / 2, "FINISH");
             f.line(6).text("ENTER TO CONFIRM");
         } else {
             int row = 2;
@@ -167,7 +175,7 @@ void SessionController::draw(Frame& f) const {
         f.line(1).text(disposal_ == Disposal::Restart ? "RESTART" :
                        disposal_ == Disposal::Cancel ? "CANCEL" : "FINISH");
         f.line(2).text("CONFIRM ").number(screen_ == Screen::Confirm1 ? 1 : 2).text("/2");
-        f.line(4).text(focus_ ? "  NO   > YES" : "> NO     YES");
+        draw_pair(f, 4, focus_, 32, "NO", 96, "YES");
         break;
     case Screen::Warning:
         f.line(0).text("INACTIVITY WARNING");

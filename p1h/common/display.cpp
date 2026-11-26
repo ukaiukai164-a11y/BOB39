@@ -1,4 +1,6 @@
 #include "display.hpp"
+#include <algorithm>
+#include <cstring>
 
 namespace p1h {
 void clear_bytes(void* memory, size_t bytes) {
@@ -74,6 +76,30 @@ void Frame::text_at(int page, int x, const char* text) {
         glyph_at(page, x, *text++);
         x += glyph_pitch;
     }
+}
+
+void Frame::selected_label(int page, int center, const char* text) {
+    constexpr int padding = 3;
+    const size_t length = std::strlen(text);
+    if (page <= 0 || page >= pages || !length || length > (width + 1 - 2 * padding) / glyph_pitch)
+        return;
+    const int ink_width = static_cast<int>(length) * glyph_pitch - 1;
+    const int radius = ink_width / 2 + padding;
+    // Long outgoing choices can travel beyond the edge before focus changes.
+    center = std::clamp(center, radius, width - 1 - radius);
+    const int left = center - radius, right = center + radius;
+    auto* row = pages_[page].data + 1;
+    auto* above = pages_[page-1].data + 1;
+    // Cover any passing neighbors and keep a black gap at each visible edge.
+    std::fill(row + std::max(0, left - 1), row + std::min(width, right + 2), 0);
+    text_at(page, left + padding, text);
+    for (int x = left; x <= right; ++x) {
+        row[x] = static_cast<uint8_t>(~row[x]);
+        above[x] |= 0x80; // white top padding, with bottom padding in the text page
+    }
+    // Nine pixels across at the top, tapering to one at the bottom.
+    constexpr uint8_t triangle[]{1, 3, 7, 15, 31, 15, 7, 3, 1};
+    for (int dx = -4; dx <= 4; ++dx) above[center + dx] |= triangle[dx + 4];
 }
 
 Frame::Line& Frame::Line::text(const char* string, size_t limit) {

@@ -10,6 +10,36 @@ void same_row(const Frame& actual, const Frame& expected, int row) {
     CHECK(std::memcmp(actual.page(row).data, expected.page(row).data, Frame::width+1) == 0);
 }
 
+// Use ordinary glyphs as the black-ink mask. Check every column of the two
+// pages, including the white padding, triangle outline, and old focus position.
+void check_choice(const Frame& actual, int page, int center, const char* word,
+                  const Frame* neighbors = nullptr) {
+    Frame ink;
+    ink.clear();
+    const int ink_width = static_cast<int>(std::strlen(word)) * 6 - 1;
+    const int first = center - ink_width / 2;
+    ink.text_at(page, first, word);
+    const int left = first - 3, right = first + ink_width + 2;
+    CHECK(left >= 0 && right < 128);
+    for (int x = 0; x < 128; ++x) {
+        const bool selected = x >= left && x <= right;
+        uint8_t marker = selected ? 0x80 : 0;
+        for (int y = 0; y < 5; ++y)
+            if (x >= center - 4 + y && x <= center + 4 - y)
+                marker |= static_cast<uint8_t>(1u << y);
+        CHECK(actual.page(page-1).data[1+x] == marker);
+        const uint8_t visible = actual.page(page).data[1+x];
+        if (selected)
+            CHECK(visible == static_cast<uint8_t>(~ink.page(page).data[1+x]));
+        else if (x == left-1 || x == right+1)
+            CHECK(visible == 0);
+        else if (neighbors)
+            CHECK(visible == neighbors->page(page).data[1+x]);
+        else
+            CHECK((visible & 0x80) == 0); // no inverse band outside the selection
+    }
+}
+
 void check_roll_and_erase() {
     Run r(Profile::ShortUI);
     r.open();
@@ -22,7 +52,7 @@ void check_roll_and_erase() {
     expected.text_at(4,37,"ROLL DICE");
     expected.line(1).text("DUMMY 1/3");
     expected.line(2).text("LAST 1");
-    for (int row : {1,2,4}) same_row(actual,expected,row);
+    for (int row : {1,2,3,4}) same_row(actual,expected,row);
     r.session.step(Action::Next,start+30);
     r.session.step(Action::Select,start+999);
     CHECK(r.session.screen() == Screen::RollDice && r.session.focus() == 0);
@@ -45,15 +75,26 @@ void check_roll_and_erase() {
     end.now += 1000;
     end.session.step(Action::Select,end.now);
     CHECK(end.session.screen() == Screen::Dice && end.session.focus() == 8);
-    end.enter(); end.left(); end.enter(); // FINISH
+    end.enter(); end.left();
+    end.session.draw(actual);
+    check_choice(actual,4,64,"FINISH");
+    end.enter();
     for (int stage = 1; stage <= 2; ++stage) {
         end.session.draw(actual);
         expected.clear();
         expected.line(0).text(stage == 1 ? "ERASE SEED?" : "CONFIRM ERASE");
         expected.line(2).text(stage == 1 ? "CONFIRM 1/2" : "CONFIRM 2/2");
-        expected.line(4).text("> NO     YES");
-        for (int row : {0,2,4}) same_row(actual,expected,row);
-        end.right(); end.enter();
+        expected.text_at(4,87,"YES");
+        for (int row : {0,2}) same_row(actual,expected,row);
+        CHECK(end.session.focus() == 0);
+        check_choice(actual,4,32,"NO",&expected);
+        end.right();
+        end.session.draw(actual);
+        expected.clear();
+        expected.text_at(4,26,"NO");
+        CHECK(end.session.focus() == 1);
+        check_choice(actual,4,96,"YES",&expected);
+        end.enter();
         if (stage == 1) CHECK(end.session.progress().count == 3);
     }
     CHECK(end.session.screen() == Screen::Erase);
@@ -65,10 +106,11 @@ void check_positions(const SessionController& s, int old_face_center) {
     expected.clear();
     // Faces 1/2/3 are 48 pixels apart. At wrap, SHOW sits immediately left of 1.
     expected.text_at(4,old_face_center-48-12,"SHOW");
-    expected.text_at(4,old_face_center-3,"1");
-    expected.text_at(4,old_face_center+48-3,"2");
+    if (s.focus() == 1) expected.text_at(4,old_face_center-3,"1");
+    else expected.text_at(4,old_face_center+48-3,"2");
     expected.text_at(4,old_face_center+96-3,"3");
-    same_row(actual,expected,4);
+    if (s.focus() == 0) check_choice(actual,4,old_face_center,"1",&expected);
+    else check_choice(actual,4,old_face_center+48,"2",&expected);
 }
 void animation() {
     Run r(Profile::ShortUI);
@@ -108,10 +150,11 @@ void format_wrap() {
         expected.clear();
         // BIP-39 wraps left to BACK, whose left neighbor is MONERO POLYSEED.
         expected.text_at(4,bip_center-48-65-45,"MONERO POLYSEED");
-        expected.text_at(4,bip_center-48-12,"BACK");
-        expected.text_at(4,bip_center-18,"BIP-39");
+        if (r.session.focus() == 0) expected.text_at(4,bip_center-48-12,"BACK");
+        else expected.text_at(4,bip_center-18,"BIP-39");
         expected.text_at(4,bip_center+65-39,"MONERO LEGACY");
-        same_row(actual,expected,4);
+        if (r.session.focus() == 0) check_choice(actual,4,bip_center,"BIP-39",&expected);
+        else check_choice(actual,4,bip_center-48,"BACK",&expected);
     };
     check(64);
     r.session.step(Action::Select,start+90); check(100);
@@ -121,6 +164,67 @@ void format_wrap() {
     r.session.step(Action::Select,start+280); check(76);
     r.session.step(Action::None,start+370); check(64);
     CHECK(r.session.focus() == 0 && r.session.screen() == Screen::FormatList);
+}
+
+void long_choices_and_dates() {
+    Run r(Profile::ShortUI);
+    Frame actual, neighbors;
+    auto check = [&](Screen screen, int focus, int center, const char* word) {
+        CHECK(r.session.screen() == screen && r.session.focus() == focus);
+        r.session.draw(actual);
+        check_choice(actual,4,center,word);
+    };
+    r.enter(); r.right(); // Legacy
+    check(Screen::FormatList,1,64,"MONERO LEGACY");
+    const auto t = ++r.now;
+    r.session.step(Action::Next,t);
+    r.session.step(Action::Select,t+90);
+    check(Screen::FormatList,1,41,"MONERO LEGACY"); // clamp to the left
+    r.session.step(Action::None,t+179);
+    check(Screen::FormatList,1,41,"MONERO LEGACY");
+    r.session.step(Action::None,t+180);
+    check(Screen::FormatList,2,64,"MONERO POLYSEED");
+    r.session.step(Action::Previous,t+200);
+    r.session.step(Action::Select,t+290);
+    check(Screen::FormatList,2,80,"MONERO POLYSEED"); // clamp to the right
+    r.session.step(Action::None,t+380);
+    check(Screen::FormatList,1,64,"MONERO LEGACY");
+    r.now = t+380;
+    r.right(); r.enter();
+    check(Screen::Year,5,64,"2026");
+    r.enter();
+    check(Screen::Month,11,64,"12");
+    r.enter();
+    CHECK(r.session.screen() == Screen::DateConfirm && r.session.focus() == 0);
+    r.session.draw(actual);
+    neighbors.clear(); neighbors.text_at(6,43,"UNDO TO MONTH");
+    check_choice(actual,6,18,"OK",&neighbors);
+    r.right();
+    CHECK(r.session.focus() == 1);
+    r.session.draw(actual);
+    neighbors.clear(); neighbors.text_at(6,12,"OK");
+    check_choice(actual,6,82,"UNDO TO MONTH",&neighbors);
+}
+
+void dice_menu() {
+    Run r(Profile::ShortUI);
+    r.open();
+    Frame actual;
+    const char* choices[]{"1","2","3","4","5","6","UNDO","MENU","SHOW"};
+    for (int i = 0; i < 9; ++i) {
+        CHECK(r.session.screen() == Screen::Dice && r.session.focus() == i);
+        r.session.draw(actual);
+        check_choice(actual,4,64,choices[i]);
+        r.right();
+    }
+    r.left(2); r.enter();
+    const char* menu[]{"BACK","RESTART","CANCEL"};
+    for (int i = 0; i < 3; ++i) {
+        CHECK(r.session.screen() == Screen::Menu && r.session.focus() == i);
+        r.session.draw(actual);
+        check_choice(actual,4,64,menu[i]);
+        r.right();
+    }
 }
 
 // A sampled press may debounce after the last frame, and GPIO may change while
@@ -213,16 +317,17 @@ void transfer_windows() {
         bus.matches(oled.frame); // row 3 marker, static header/footer and hints are still current
     };
     draw(Action::Select,10,0,7); // H6 opens on face 1
-    draw(Action::Previous,100,4,6);
-    draw(Action::None,116,4,4);
-    draw(Action::None,280,4,6); // SHOW
+    draw(Action::Previous,100,3,6);
+    draw(Action::None,116,3,4);
+    draw(Action::None,280,3,6); // SHOW
     draw(Action::Select,300,0,7); // insufficient, sets row 6 hint
     Frame blank;
     blank.clear();
     CHECK(std::memcmp(blank.page(6).data,oled.frame.page(6).data,129) != 0);
-    draw(Action::Next,400,4,6); // hint must disappear as movement starts
+    draw(Action::Next,400,3,6); // hint must disappear as movement starts
     same_row(blank,oled.frame,6);
-    draw(Action::None,580,4,6); // face 1
+    draw(Action::None,490,3,4);
+    draw(Action::None,580,3,6); // face 1
     draw(Action::Select,600,0,7);
     CHECK(r.session.screen() == Screen::RollDice);
     draw(Action::None,1600,0,7);
@@ -251,6 +356,8 @@ int main() {
     check_roll_and_erase();
     animation();
     format_wrap();
+    long_choices_and_dates();
+    dice_menu();
     physical_boundary(true);
     physical_boundary(false);
     unstable_release();

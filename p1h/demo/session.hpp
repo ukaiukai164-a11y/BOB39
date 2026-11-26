@@ -49,6 +49,7 @@ public:
     PageRange changed_pages() const { return changed_pages_; }
     bool rearm_after_draw() const { return rearm_after_draw_; }
     static constexpr int carousel_page = 4, hint_last_page = 6;
+    static constexpr int marker_page = carousel_page - 1;
     Format format() const { return format_; }
     unsigned goal() const;
     const DemoProgress& progress() const { return progress_; }

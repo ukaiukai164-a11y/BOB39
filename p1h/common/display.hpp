@@ -17,6 +17,8 @@ public:
     void pattern(uint8_t value);
     // Positions use pixels; glyphs crossing either edge are clipped.
     void text_at(int page, int x, const char* text);
+    // One-line choice with a filled pointer on the page above (1..20 glyphs).
+    void selected_label(int page, int center, const char* text);
     class Line {
     public:
         Line(Frame& frame, int page) : frame_(frame), page_(page) {}
