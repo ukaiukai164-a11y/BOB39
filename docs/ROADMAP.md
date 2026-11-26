@@ -2,7 +2,7 @@
 
 **Status:** Draft v0.1（実装開始前の作業計画）  
 **Last updated:** 2026-11-18  
-**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.6 / `SYSTEM_REQUIREMENTS.md` v0.6 / `CRYPTO_SPEC.md` v0.3 / `THREAT_MODEL.md` v0.4 / `ARCHITECTURE.md` v0.4 / `TEST_PLAN.md` v0.5
+**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.6 / `SYSTEM_REQUIREMENTS.md` v0.6 / `CRYPTO_SPEC.md` v0.3 / `THREAT_MODEL.md` v0.4 / `ARCHITECTURE.md` v0.5 / `TEST_PLAN.md` v0.6
 
 ## 1. 目的と運用原則
 

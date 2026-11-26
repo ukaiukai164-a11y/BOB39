@@ -1,8 +1,10 @@
 # BOB39 — Test Plan（テスト計画）
 
-**Status:** Draft v0.5（VISION原本との照合・テスト条件の明確化）  
-**Last updated:** 2026-11-18  
-**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.6 / `SYSTEM_REQUIREMENTS.md` v0.6 / `THREAT_MODEL.md` v0.4 / `CRYPTO_SPEC.md` v0.3 / `ARCHITECTURE.md` v0.4
+**Status:** Draft v0.6（P1-H入力保護・描画・消去の再試験）
+
+**Last updated:** 2026-11-26
+
+**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.6 / `SYSTEM_REQUIREMENTS.md` v0.6 / `THREAT_MODEL.md` v0.4 / `CRYPTO_SPEC.md` v0.3 / `ARCHITECTURE.md` v0.5
 
 ## 1. 目的・対象・判定原則
 
@@ -121,6 +123,18 @@ PCと実機は可能な範囲で同一のCoreソースを使用する。参照�
 | TC-UI-15 | 語句表示の可読性 | 長いPolyseed/Legacy単語を含むページで全文表示、欠け・省略・重複・番号誤認を排除する。2語が困難なら1語を初期標準にしてもよい（可読性を優先する） |
 | TC-UI-16 | 警告中の全ボタンとイベント消費 | 秘密を保持する各画面で300秒経過させ、LEFT／RIGHT／ENTERそれぞれ1回のデバウンス済み押下で警告のみ解除する。出目確定・ページ移動・YES承認は発生せず、再計測の境界299/300秒が正しい。押しっぱなし・チャタリング・自動リピートでは解除しない |
 
+
+### 4.2 P1-H再試験で採取する証拠
+
+| 既存ID | Hostの判定／実機で記録する内容 |
+|---|---|
+| TC-UI-01〜04/11/13 | 形式・出目・年月・メニューで左右移動と両端の循環を試す。移動中のENTER、連続・反対向き押下、移動中からの押しっぱなしで誤確定しない。中央の最終表示と新規ENTERの結果が一致する。実機で押し心地とフレーム間隔を記録する。 |
+| TC-UI-02〜04/09/12/16 | 有効な出目の確定直後、999 ms、1000 ms、解放後の新規押下を試す。短い連打、境界直前から保持したENTER、別キーの保持で件数が増えず、直前1件のUNDOが働く。通信異常や330秒到達は、アニメーションやクールダウンの終了を待たず消去経路へ進む。TC-UI-12の所要時間は待機を含めて測定する。 |
+| TC-UI-06/11/15 | 表示内容を独立に期待する番号・文字列と照合する。BIP-39の23・24番、Legacyの24・25番、Polyseedの15・16番、長い公開ダミー語を含め、前後のページで全文・句点・順序が一致すること。末尾の語にも通常と同じ番号位置を使う。 |
+| TC-UI-08/09/14/16 | ERASE確認の各段階がNOで開く。YES一度、長押し・連打、各段階のNO、確認2中の警告解除と330秒到達を試し、独立したYES二回と自動消去を区別する。 |
+| TC-SEC-07/08/15、TC-UI-10 | H7と同じ診断経路に模擬I²Cを接続し、正常、1回故障、持続故障、解除のみ、故障継続中の復旧要求、解除後の再試行成功・実バス失敗、起動時故障を試す。試行数、物理バスへ渡した取引数、注入で抑止した取引数を区別する。全域ゼロ転送と表示ONが完了した時のみ通常操作を許し、復旧要求の押下が通常操作に流れないこと。 |
+
+実機では旧版の観察と新UF2の結果をハッシュ別に記録する。転送時間の計算値とHostの描画テストは参考値とし、OLEDの実描画速度と可読性はOwnerが判定する。[試験UF2別の操作と故障注入手順](../p1h/README.md)
 
 ## 5. 秘密情報・ハードウェア・障害注入テスト
 
@@ -309,6 +323,8 @@ Known limitations:
 - [Monero Core — crypto.cpp](https://github.com/monero-project/monero/blob/master/src/crypto/crypto.cpp)
 - [Polyseed reference implementation](https://github.com/tevador/polyseed)
 - [RP2350 documentation](https://www.raspberrypi.com/documentation/microcontrollers/microcontroller-chips.html)
+
+**v0.6（2026-11-26）**　Ownerが依頼したP1-H改修の境界値、語の末尾、故障継続中の再試行を既存TCの補足条件として追加。G1の実機判定はOwnerが行う。
 
 **v0.5（2026-11-18）：** VISION原本を受領し基本方針と照合。TC-LEG-07を、CRC32がすべての誤りを検出できるという過大な保証を避ける判定へ修正。TC-UI-01〜12のMarkdown表を修復。テストIDと既存要件IDは維持。
 
