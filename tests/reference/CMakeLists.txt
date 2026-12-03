@@ -3,7 +3,7 @@ project(bob39_host_oracles LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# These executables are exclusively for regenerating the public, offline fixtures.
+# Host-only executables for checking public fixtures and pinned upstream behavior.
 # gc-sections drops unused Monero wallet functions and their transitive dependencies.
 add_compile_options(-ffunction-sections -fdata-sections)
 add_link_options(-Wl,--gc-sections)
@@ -25,6 +25,7 @@ add_library(reference_utf8proc STATIC "${wallet}/external/utf8proc/utf8proc.c")
 target_include_directories(reference_utf8proc PUBLIC "${wallet}/external/utf8proc")
 find_package(OpenSSL REQUIRED COMPONENTS Crypto)
 add_executable(poly_reference poly.c)
+target_include_directories(poly_reference PRIVATE "${REFS}")
 target_link_libraries(poly_reference PRIVATE polyseed_static reference_utf8proc OpenSSL::Crypto)
 
 add_executable(wallet_reference wallet.cpp

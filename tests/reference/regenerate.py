@@ -150,13 +150,18 @@ def polyseed_vectors(refs, build):
              ("upstream-en1", test_value(1), 2022, 1, False),
              ("upstream-bytes2", test_value(2), 2021, 12, False),
              ("default-ambiguous", default_collision, 2026, 12, True)]
+    phrases = {}
     for name, value, year, month, ambiguous in cases:
         month_start = datetime.datetime(year, month, 1, tzinfo=datetime.timezone.utc)
         stamp = max(int(month_start.timestamp()), EPOCH)
         birthday = (stamp - EPOCH) // STEP
         data = value.to_bytes(19, "little")
-        result = run([build / "poly_reference"], f"{stamp} {data.hex()}\n")
+        command = [build / "poly_reference"]
+        if ambiguous:
+            command.append("--expect-ambiguous")
+        result = run(command, f"{stamp} {data.hex()}\n")
         phrase, key_line = result.splitlines()
+        phrases[name] = phrase
         decoded_time, key = key_line.split()
         salt = b"POLYSEED key" + bytes.fromhex("00ffffff") + bytes(4) + birthday.to_bytes(4, "little") + bytes(8)
         kdf = hashlib.pbkdf2_hmac("sha256", data.ljust(32, b"\0"), salt, 10000)
@@ -169,6 +174,8 @@ def polyseed_vectors(refs, build):
         yield row(f"poly-{name}", "polyseed", year, month, birthday, faces(value, 60), value,
                   phrase, dictionary)
 
+    retry = phrases["default-ambiguous"] + "\n" + phrases["zero-default"] + "\n"
+    require(run([build / "wallet_reference", "--check-retry"], retry) == "", "wallet create retry")
     for value in (0, 1, 2**150 - 1):
         output = run([build / "poly_reference", "--scan"], "0 " + value.to_bytes(19, "little").hex())
         require(output == ("0" if value == 0 else ""), "unexpected auto-detection result in birthday sweep")
