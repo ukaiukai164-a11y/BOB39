@@ -1,7 +1,7 @@
 # BOB39 — Development Roadmap（開発ロードマップ）
 
-**Status:** Draft v0.1（実装開始前の作業計画）  
-**Last updated:** 2026-11-18  
+**Status:** Draft v0.1（開発工程と受入状況）
+**Last updated:** 2026-12-03
 **Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.6 / `SYSTEM_REQUIREMENTS.md` v0.6 / `CRYPTO_SPEC.md` v0.3 / `THREAT_MODEL.md` v0.4 / `ARCHITECTURE.md` v0.5 / `TEST_PLAN.md` v0.6
 
 ## 1. 目的と運用原則
@@ -56,6 +56,8 @@ BOB39を、**BIP-39英語24語・Monero Legacy英語25語・Monero Polyseed英�
 4. `UNDO`・`RESTART`・`CANCEL`・`FINISH` の選択、破棄の二段階確認（両段階の既定NO）を動かす。
 5. 模擬時刻または実機単調時計で300秒＋30秒の警告、任意3ボタンでの警告解除、最初の押下イベント消費を試す。
 6. GDDRAM全域へのゼロ転送と画面側表示バッファ消去、通信断の擬似試験、起動時消去ゲートの基本動作を確認する。
+
+**実績（G1完了）**　2026-12-03、現行PoCのH1〜H8すべてについてOwnerから合格報告を受領。項目別の記録と追試手順は[実機試験ガイド](../p1h/README.md)にある。操作性の定量測定と後続統合版の実機一致は別途評価する。
 
 **出口条件（G1）：** TC-UIの基本操作とTC-SEC-07〜08/15の試作確認。未確定な表示文字サイズ・デバウンス時間・タイムアウト境界条件は実測後に設計へ記録する。
 
