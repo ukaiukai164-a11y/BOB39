@@ -25,7 +25,7 @@
 | CD-03 | PROPOSED | Little-endian extraction of the 19-byte Polyseed input. The upstream byte-to-word codec is pinned. The dice-to-byte convention requires adoption. |
 | CD-04/05 | Baseline | Manual month, cursor 2026-12, zero features, unencrypted. The month mapping rejects wraparound. |
 | CD-06/07 | Reference inputs fixed for testing | Review the fixed-block SHA-256 implementation, CRC and field arithmetic against the upstream results. Dictionary licenses and hashes are recorded [alongside the tables](../core/third_party/README.md). |
-| TC-POL-06 | OPEN | Monero auto-detection can reject a valid English phrase as ambiguous. Decide the compatibility criterion in the [sampling ADR](adr/0001-dice-sampling.md). |
+| TC-POL-06 | OPEN | The pinned Monero CLI rejects two of six public English fixtures. Feather 2.9.1 restores all six to the expected account through its ordinary UI. Owner to choose whether that versioned route satisfies product compatibility or direct restoration in fixed Monero Core remains mandatory. The latter needs a wallet change or approval of the narrower sampling set. [Evidence](../tests/reference/README.md#english-restoration-and-language-detection) · [Decision and entropy analysis](adr/0001-dice-sampling.md) |
 | Project license | OPEN | Owner chooses a distribution license before release. Upstream notices apply to the corresponding inputs. |
 
 ## Change procedure

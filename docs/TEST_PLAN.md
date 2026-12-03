@@ -95,6 +95,8 @@ PCと実機は可能な範囲で同一のCoreソースを使用する。参照�
 
 **規格上の注意：** Polyseedの語順・coin flag・GF演算は参照実装に従う。C++の実装と参照実装を同じ独自のビット配置に合わせてしまう自己一致を避ける。復元検証に使うMonero Coreのバージョンを固定する。
 
+TC-POL-06の追試は固定ライブラリの自動／英語／フランス語指定、固定Moneroの内部関数、配布版または固定ソースからビルドしたウォレットの通常の復元画面・CLIを別々に記録する。利用者向け経路は公開6件を入力し、同じmainnetのprimary addressと秘密spend/view鍵を独立な期待値と照合する。反例を含む経路ごとの結果と手順は[復元試験記録](../tests/reference/README.md#english-restoration-and-language-detection)、採否と分布への影響は[ADR 0001](adr/0001-dice-sampling.md#復元時の言語判定tc-pol-06open)を参照。
+
 ## 4. アプリケーション／操作テスト
 
 | ID | シナリオ | 合格条件 |

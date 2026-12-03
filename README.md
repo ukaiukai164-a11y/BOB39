@@ -12,7 +12,7 @@ BOB39は、物理6面サイコロを秘密情報のエントロピー源とし�
 
 **PoCの追試**　非無線Pico 2 H向けに、LED、OLED、3ボタン、消去と障害処理を順番に確認する8個の試験ファームウェアを用意しています。試作には公開ダミー値のみを使います。[P1-H 書き込み手順・Ownerチェックリスト](p1h/README.md)
 
-**統合版の検証**　Hostで3形式を照合し、構成A用の `bob39.uf2` をビルドできます。一部の有効な英語PolyseedはMonero Coreの言語自動判定で復元を拒否されます。G2の復元互換性とG3の実機一致は未完了です。[ビルド・実機試験手順と期待語](firmware/README.md) · [参照ベクトル](tests/reference/README.md) · [方式案と復元条件](docs/adr/0001-dice-sampling.md)
+**統合版の検証**　Hostで3形式を照合し、構成A用の `bob39.uf2` をビルドできます。Polyseed公開6件はFeather Wallet 2.9.1の通常画面で同じ鍵とアドレスに復元できました。固定Monero CLIはうち2件を言語自動判定で拒否します。G2の復元互換性はOwner判断待ち、G3の統合UF2はOwner実機確認中です。[ビルド・実機試験手順と期待語](firmware/README.md) · [参照ベクトル](tests/reference/README.md) · [方式案と復元条件](docs/adr/0001-dice-sampling.md)
 
 ## ドキュメント
 
