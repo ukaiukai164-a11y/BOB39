@@ -1,0 +1,6 @@
+add_library(bob39_core STATIC dice.cpp codec.cpp words.cpp)
+target_include_directories(bob39_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/..")
+target_compile_features(bob39_core PUBLIC cxx_std_17)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(bob39_core PRIVATE -Wall -Wextra -Wpedantic -fno-rtti -fno-exceptions)
+endif()

@@ -17,6 +17,17 @@
 - No password-based mnemonic encryption, wallet signing, secret persistence, network, or unapproved hardware entropy in MVP.
 - Source and built firmware planned; releases must include auditable source-build relationships.
 
+## G0 review items (2026-12-03)
+
+| Item | State | Evidence and decision |
+|---|---|---|
+| CD-01/02 | PROPOSED | 102/99/60, strict rejection and fixed-width arithmetic. Owner to adopt the mapping after review. [Sampling decision and alternatives](adr/0001-dice-sampling.md) |
+| CD-03 | PROPOSED | Little-endian extraction of the 19-byte Polyseed input. The upstream byte-to-word codec is pinned. The dice-to-byte convention requires adoption. |
+| CD-04/05 | Baseline | Manual month, cursor 2026-12, zero features, unencrypted. The month mapping rejects wraparound. |
+| CD-06/07 | Reference inputs fixed for testing | Review the fixed-block SHA-256 implementation, CRC and field arithmetic against the upstream results. Dictionary licenses and hashes are recorded [alongside the tables](../core/third_party/README.md). |
+| TC-POL-06 | OPEN | Monero auto-detection can reject a valid English phrase as ambiguous. Decide the compatibility criterion in the [sampling ADR](adr/0001-dice-sampling.md). |
+| Project license | OPEN | Owner chooses a distribution license before release. Upstream notices apply to the corresponding inputs. |
+
 ## Change procedure
 1. Create Issue citing exact decision and affected spec IDs.
 2. Ask the owner to explicitly approve the new user-observable/security behavior.
