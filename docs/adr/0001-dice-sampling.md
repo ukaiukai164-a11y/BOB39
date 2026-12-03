@@ -22,4 +22,4 @@
 
 ## 復元時の言語判定
 
-秘密値0・birthday 0は全語が同じ公開試験例になる。英語を明示した上流デコードは成功し、自動言語判定を使うMonero Coreの復元経路は `POLYSEED_ERR_MULT_LANG` を返す。抽出と復元をそれぞれ試験し、この結果をTC-POL-06の未解決項目にする。Ownerには、一様性を維持して対応ウォレットの復元条件を明示する案を推奨する。全候補を既定ウォレットで復元することを優先して曖昧な候補を捨てる案では、秘密値の分布と棄却条件が変わるため、方式変更の設計レビューが必要になる。[Monero Coreの復元コード](https://github.com/monero-project/monero/blob/4e838fba13ff4f0f279b072d9ab60c38af7a94b6/src/mnemonics/polyseed/polyseed.cpp)
+秘密値0・birthday 0は全語が同じ公開試験例になる。英語を明示した上流デコードは成功し、自動言語判定を使うMonero Coreの復元経路は `POLYSEED_ERR_MULT_LANG` を返す。2026年12月の初期値（birthday 60）でも、非ゼロの公開入力で同じ拒否を再現した。このウォレット経路は英語を強制指定できない。抽出と復元をそれぞれ試験し、この結果をTC-POL-06の未解決項目にする。Ownerには、一様性を維持して対応ウォレットの復元条件を明示する案を推奨する。全候補を既定ウォレットで復元することを優先して曖昧な候補を捨てる案では、秘密値の分布と棄却条件が変わるため、方式変更の設計レビューが必要になる。[Monero Coreの復元コード](https://github.com/monero-project/monero/blob/4e838fba13ff4f0f279b072d9ab60c38af7a94b6/src/mnemonics/polyseed/polyseed.cpp)
