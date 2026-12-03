@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 enable_testing()
 add_library(p1h_host common/buttons.cpp common/display.cpp demo/session.cpp
-            demo/render.cpp demo/display_session.cpp)
+            common/session_ui.cpp common/render.cpp)
 target_include_directories(p1h_host PUBLIC common demo)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(p1h_host PRIVATE -Wall -Wextra -Wpedantic -fno-rtti -fno-exceptions)

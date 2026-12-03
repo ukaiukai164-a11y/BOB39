@@ -1,4 +1,4 @@
-#include "session.hpp"
+#include "session_ui.hpp"
 #include <charconv>
 #include <cstring>
 #include <initializer_list>
@@ -70,7 +70,7 @@ int spacing(int half_a, int half_b) {
 }
 }
 
-void SessionController::draw_carousel(Frame& frame) const {
+void SessionUi::draw_carousel(Frame& frame) const {
     char digits[6];
     const int count = choices();
     const int center_half = half_width(label(screen_, focus_, digits));
@@ -103,19 +103,19 @@ void SessionController::draw_carousel(Frame& frame) const {
         }
     }
     frame.selected_label(carousel_page, center, label(screen_, focus_, digits));
+    clear_bytes(digits, sizeof digits);
 }
-void SessionController::draw(Frame& f) const {
+void SessionUi::draw(Frame& f) const {
     f.clear();
     if (carousel_screen()) draw_carousel(f);
     switch (screen_) {
     case Screen::Start:
-        f.line(0).text(profile_ == Profile::ShortUI ? "H5 NAVIGATION" :
-                       profile_ == Profile::Timer ? "H6 TIMER" : "H8 DEMO");
-        f.line(2).text("PUBLIC DUMMY ONLY");
+        start_banner(f);
         if (disposal_ == Disposal::Fault) f.line(4).text("I2C FAULT / CLEARED");
         else if (disposal_ == Disposal::Timeout) f.line(4).text("TIMEOUT / CLEARED");
-        else if (disposal_ != Disposal::Boot) f.line(4).text("SESSION CLEARED");
-        f.line(6).text(profile_ == Profile::Timer ? "ENTER TO ARM" : "ENTER TO START");
+        else if (disposal_ == Disposal::Finish || disposal_ == Disposal::Cancel) f.line(4).text("SESSION CLEARED");
+        else if (disposal_ == Disposal::Rejected) f.line(4).text("REJECTED / REROLL ALL");
+        else if (disposal_ == Disposal::CoreError) f.line(4).text("ERROR / START AGAIN");
         return;
     case Screen::FormatList:
         f.line(0).text("SELECT FORMAT");
@@ -138,24 +138,24 @@ void SessionController::draw(Frame& f) const {
     case Screen::Dice:
     case Screen::RollDice:
         f.line(0).text(format_name(format_));
-        f.line(1).text("DUMMY ").number(progress_.count).text("/").number(goal());
-        if (progress_.last) f.line(2).text("LAST ").number(progress_.last);
+        f.line(1).text(count_label()).number(count()).text("/").number(goal());
+        if (last()) f.line(2).text("LAST ").number(last());
         else f.line(2).text("LAST -");
         if (screen_ == Screen::RollDice) {
             f.text_at(4, 37, "ROLL DICE");
             return;
         }
         if (incomplete_) f.line(6).text("ENTER MORE FACES");
-        else if (focus_ == 6 && !progress_.undoable) f.line(6).text("NO UNDO AVAILABLE");
-        else if (progress_.count == goal()) f.line(6).text("SELECT SHOW");
+        else if (focus_ == 6 && !can_undo()) f.line(6).text("NO UNDO AVAILABLE");
+        else if (count() == goal()) f.line(6).text("SELECT SHOW");
         break;
     case Screen::Menu:
         f.line(0).text("DICE MENU");
         break;
     case Screen::Words: {
         f.line(0).text(format_name(format_));
-        f.line(1).number(words_total(format_)).text(" DUMMY WORDS");
-        const WordPage page = word_page(format_, focus_);
+        f.line(1).number(words_total(format_)).text(words_label());
+        const WordPage page = this->page(focus_);
         if (!page.size) {
             f.selected_label(4, Frame::width / 2, "FINISH");
             f.line(6).text("ENTER TO CONFIRM");
@@ -163,7 +163,7 @@ void SessionController::draw(Frame& f) const {
             int row = 2;
             for (int i = 0; i < page.size; ++i) {
                 const int index = page.first + i;
-                row = draw_word(f, row, index+1, dummy_word(index)) + 1;
+                row = draw_word(f, row, index+1, word_at(index)) + 1;
             }
         }
         f.line(7).text("L/R PAGE OR FINISH");
