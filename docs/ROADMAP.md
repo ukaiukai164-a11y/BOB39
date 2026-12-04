@@ -1,10 +1,10 @@
 # BOB39 — Development Roadmap（開発ロードマップ）
 
-**Status:** Draft v0.4（G0・G2完了と旧統合版の実績、表示差分の実機確認）
+**Status:** Draft v0.5（構成Aの統合ゲートG3完了）
 
 **Last updated:** 2026-12-04
 
-**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.8 / `SYSTEM_REQUIREMENTS.md` v0.8 / `CRYPTO_SPEC.md` v0.5 / `THREAT_MODEL.md` v0.4 / `ARCHITECTURE.md` v0.8 / `TEST_PLAN.md` v0.9
+**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.8 / `SYSTEM_REQUIREMENTS.md` v0.8 / `CRYPTO_SPEC.md` v0.5 / `THREAT_MODEL.md` v0.4 / `ARCHITECTURE.md` v0.9 / `TEST_PLAN.md` v0.10
 
 ## 1. 目的と運用原則
 
@@ -180,10 +180,10 @@ picotool info -d | awk '/^[[:space:]]*(type|package|secure boot|debug enable|sec
 | G0 完了 | 独立した一様性証明・境界照合、固定参照と辞書、年月・フラグ・復元条件を確認し、OwnerがCD-01/02/03/06/07を正式採用。秘密管理の実測はG4で扱う。[決定記録](DECISIONS.md) |
 | G1 完了 | P1-HのH1〜H8はOwner実機報告でPASS。PoCの対象は§4。 |
 | G2 完了 | 算術3,501件・3形式の公開19例、固定辞書・上流の復号・境界。TC-MATH-08の比較と採用理由を記録しPASS。TC-POL-06は承認済み条件でPASS。固定Monero CLIの拒否2例を引き続き案内する。[参照・製品試験](../tests/reference/README.md) |
-| G3 一部完了 | 旧統合版でTC-REL-02、全画面の語列照合と全6棄却、今回報告の操作B・警告CがPASS。Dは既存混合入力と全語表示に基づく定性的報告。今回のレイアウト・字形の実機確認はNOT RUN。時間・押下数・UNDO回数は参考値。[実機結果](../firmware/README.md#統合版の実機結果) · [表示差分の確認](../firmware/README.md#差分実機確認) |
+| G3 完了 | 旧統合版の3形式の実機一致（TC-REL-02）、操作B・警告C、Hostの境界・故障注入・全形式の画素照合を確認。改善版ではOwnerがLegacy混合99回・25語の表示、可読性、UNDOからFINISH・初期状態までを確認し、全項目PASS。TC-UI-12の定性基準を含む出口条件を満たした。[G3の判定根拠](TEST_PLAN.md#43-構成a統合版の到達点) · [差分実機結果](../firmware/README.md#差分実機確認) |
 | G4 一部完了 | 旧統合版の給電Aは両電源でPASS。OLED未接続ロック・再接続・電源断後のUIも確認済み。Host故障注入、固定ARMの消去とUF2の再現性を検査。候補版の実通信、管理SRAM、異常リセット時の残留の測定が残る。[監査範囲](ARCHITECTURE.md#構成aの最適化済みイメージで確認した範囲) |
 | G5 未完了 | A/Bは利用者が選ぶ導入方式。Bのホスト側SRAM配置・署名検証は§8。別基板での強制・更新・復旧はNOT RUN。実機結果を基に採否を決める。 |
-| G6 未完了 | 本体MITと第三者ライセンスを配布。新表示の実機、G4/G5、独立組立、公開版のバイナリ照合と[56要件の最終受入](TEST_PLAN.md#8-要件id--テストid対応表)が残る。 |
+| G6 未完了 | 本体MITと第三者ライセンスを配布。G4/G5、独立組立、公開版のバイナリ照合と[56要件の最終受入](TEST_PLAN.md#8-要件id--テストid対応表)が残る。 |
 
 以下は当初の作業順序。
 
@@ -207,7 +207,9 @@ picotool info -d | awk '/^[[:space:]]*(type|package|secure boot|debug enable|sec
 
 ## 12. 今後の判断事項と改訂記録
 
-**残る判断**　Ownerは新画面の可読性と消去の観察を記録し、構成Bの保護・更新・復旧を専用基板で確認した後に採否を決める。初回公開はG6で判定する。
+**残る判断**　G4では構成Aの実通信・物理残留を測定する。Ownerは構成Bの保護・更新・復旧を専用基板で確認した後に採否を決める。初回公開はG6で判定する。
+
+**v0.5（2026-12-04）**　表示改善版のOwner差分実機報告を受けG3を完了。
 
 **v0.4（2026-12-04）**　G0・G2完了と旧統合版の実績、表示差分の実機確認を記録。
 

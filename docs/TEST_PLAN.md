@@ -1,10 +1,10 @@
 # BOB39 — Test Plan（テスト計画）
 
-**Status:** Draft v0.9（定性受入条件と旧統合版・新表示の証拠）
+**Status:** Draft v0.10（構成Aの差分実機結果とG3受入）
 
 **Last updated:** 2026-12-04
 
-**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.8 / `SYSTEM_REQUIREMENTS.md` v0.8 / `THREAT_MODEL.md` v0.4 / `CRYPTO_SPEC.md` v0.5 / `ARCHITECTURE.md` v0.8
+**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.8 / `SYSTEM_REQUIREMENTS.md` v0.8 / `THREAT_MODEL.md` v0.4 / `CRYPTO_SPEC.md` v0.5 / `ARCHITECTURE.md` v0.9
 
 ## 1. 目的・対象・判定原則
 
@@ -148,9 +148,19 @@ PCと実機は可能な範囲で同一のCoreソースを使用する。参照�
 
 同日のOLED未接続時の連続点灯・押下後のロック継続・再接続後の起動はTC-SEC-08/15の外部挙動に、単語表示中の電源断後の初期画面と新規0件はTC-SEC-09/10のUI観察に対応する。転送と故障注入にはHost、消去命令には最適化ARMの証拠を用いる。この12月3日付の報告に操作時間・回数、電源別の試験、通信波形や物理残留の測定は含まれない。
 
-その後、Ownerは旧統合版のテストA（AC・バッテリーでPC非接続）、B（出目UNDO・RESTART・CANCEL・二段階確認・Polyseed年月訂正）、C（300秒警告、各ボタンで解除・再計測、330秒消去）の全件PASSを報告した。使用版・実施日は未記録。Dは以前の混合入力・全語表示に基づく定性的報告で、ヘッダーの近さと小文字g等の読みにくさを指摘した。操作時間・押下数・誤入力数・UNDO回数は未測定。新しい画面でTC-UI-12/15の可読性を判定する。[報告の内訳](../firmware/README.md#今回受領した旧統合版の追加報告) · [差分実機確認](../firmware/README.md#差分実機確認)
+その後、Ownerは旧統合版のテストA（AC・バッテリーでPC非接続）、B（出目UNDO・RESTART・CANCEL・二段階確認・Polyseed年月訂正）、C（300秒警告、各ボタンで解除・再計測、330秒消去）の全件PASSを報告した。使用版・実施日は未記録。Dは以前の混合入力・全語表示に基づく定性的報告で、ヘッダーの近さと小文字g等の読みにくさを指摘した。操作時間・押下数・誤入力数・UNDO回数は未測定。[報告の内訳](../firmware/README.md#今回受領した旧統合版の追加報告) · [差分実機確認](../firmware/README.md#差分実機確認)
 
-表示変更 `7a1ac30` のHost独立照合では、公開19ベクトルの413語・209ページ、FINISHと最終ページへの復帰38画面、折り返しを含むダミー14ページを確認した。各画面の8,192画素を期待画像と比較し、最長語・番号・操作案内を含め一致した。g/j/p/q/yの期待字形と残り90の印字可能ASCIIの旧版画素も一致した。[公開プレビュー](../firmware/previews/polyseed-page.png)は模擬OLEDへの実転送画素から生成した。転送後の本体画素消去をDice・RollDice・Wordsの各経路で一つずつ省いた対照では、いずれもHost試験が失敗した。描画のスタック消去設定を外した対照はARM監査で失敗した。実機での読みやすさと物理残留は別途判定する。
+表示変更 `7a1ac30` のHost独立照合では、公開19ベクトルの413語・209ページ、FINISHと最終ページへの復帰38画面、折り返しを含むダミー14ページを確認した。各画面の8,192画素を期待画像と比較し、最長語・番号・操作案内を含め一致した。g/j/p/q/yの期待字形と残り90の印字可能ASCIIの旧版画素も一致した。[公開プレビュー](../firmware/previews/polyseed-page.png)は模擬OLEDへの実転送画素から生成した。転送後の本体画素消去をDice・RollDice・Wordsの各経路で一つずつ省いた対照では、いずれもHost試験が失敗した。描画のスタック消去設定を外した対照はARM監査で失敗した。
+
+**G3 完了（構成A＋Host）。** 表示改善版 `5b37d02` で、OwnerがLegacyの公開混合入力99回・25語、番号・語順・ページ移動、罫線と余白・ディセンダー・最終ページの視認性、UNDOと件数初期化、FINISHの二段階確認・NO復帰・消去後の初期状態を確認し、全項目PASSと報告した。意図しない確定・消去、その他の問題の報告もなかった。[対象UF2と実機結果](../firmware/README.md#差分実機確認)
+
+| G3の出口条件 | 判定に使った証拠 |
+|---|---|
+| TC-UI-01〜05、07/08/10/11/13/14 | Hostのボタン・入力境界・内部エラー・OLED故障注入、P1-Hの操作、旧統合版の3形式生成・全6棄却・未接続ロック、テストBのUNDO・年月訂正・破棄確認、改善版Legacyの入力・終了。 |
+| TC-UI-09/16 | Host模擬時計で時刻境界・警告操作の消費・競合を検査。旧統合版のテストCで3ボタンの警告解除・再計測・自動消去を確認。 |
+| TC-UI-06/12/15、TC-REL-02 | 旧統合版でBIP-39・Legacy・Polyseedをそれぞれ102／99／60回入力し、全語をHost期待値と照合。3形式共通の表示変更には上記の全形式Host画素照合と、改善版Legacyの実機報告を適用。 |
+
+以上によりTC-UI-12の定性基準を満たし、TC-UIとTC-REL-02をPASSと判定した。所要時間・押下数は未測定で、いずれも合否条件に含まれない。SRAM残留・実通信・リセット時の測定は§5のG4残件。
 
 ## 5. 秘密情報・ハードウェア・障害注入テスト
 
@@ -176,7 +186,7 @@ PCと実機は可能な範囲で同一のCoreソースを使用する。参照�
 
 ### 構成Aの証拠と未実施項目
 
-Hostの試験対象は公開入力での状態・転送モデル、ELFの検査対象は固定Releaseの命令。12月3日の旧Aの観察と、その後の版・実施日未記録の報告は§4.3、個々のデータ領域と機械語は[アーキテクチャ](ARCHITECTURE.md#構成aの最適化済みイメージで確認した範囲)、実機の条件・手順・記録欄は[構成Aの残る試験](../firmware/README.md#残る実機試験構成a)を参照。
+Hostの試験対象は公開入力での状態・転送モデル、ELFの検査対象は固定Releaseの命令。旧統合版、使用版未記録のテストA〜Dの報告、表示改善版Legacyの操作・画面の観察は§4.3、個々のデータ領域と機械語は[アーキテクチャ](ARCHITECTURE.md#構成aの最適化済みイメージで確認した範囲)、実機の条件・手順・記録欄は[構成Aの残る試験](../firmware/README.md#残る実機試験構成a)を参照。
 
 | TC-SEC | 実行済みの確認 | 残る判定 |
 |---|---|---|
@@ -185,7 +195,7 @@ Hostの試験対象は公開入力での状態・転送モデル、ELFの検査�
 | 04・06 | Hostで指定領域・FINISH/CANCEL/RESTART・算術棄却・内部エラー・警告期限・表示障害の消去と遷移。固定ELFにvolatile byte store、codec/描画のスタック消去。 | ハードフォルト、即時リセットや電源断が同期復帰する前提は置かない。実機指定領域の検査はNOT RUN。 |
 | 07・08・13・15 | Hostで同一アドレスの全8頁・表示ON・起動ゲートを確認。NACK・期限切れ等を失敗として返す模擬バスで各頁失敗／ON失敗、途中13バイト転送後の失敗、先頭からの復旧・持続故障を検査。旧Aの未接続ロック・押下・再接続での起動はPASS。 | 実機の全バイト・ACKはNOT RUN。転送完了で判定可能な範囲と、読戻せないセルを記録。SDKの周辺リセット待ちは書込み期限の外。 |
 | 09・10 | CRTのBSSゼロ範囲・スタック境界、既定例外ハンドラを確認。旧Aの単語表示中電源断後に旧セッションへ復帰しなかった。 | リセット初期化のSWD観測、診断用watchdog試験はNOT RUN。電源断前の消去完了は観測不能。 |
-| 12 | Hostで各画面、警告解除の3キー、299/300/329/330秒・確認2のYES競合、PoCのH1〜H8と旧統合版Cの警告・各ボタン解除・再計測・330秒消去。 | 厳密な境界はHost模擬時計。新版の実機は表示差分を優先。 |
+| 12 | Hostで各画面、警告解除の3キー、299/300/329/330秒・確認2のYES競合、PoCのH1〜H8と旧統合版Cの警告・各ボタン解除・再計測・330秒消去。 | 299/300/329/330秒の厳密な境界はHost模擬時計で確認。 |
 | 14 | 旧統合版AでUSB ACアダプター・モバイルバッテリーの両方でPC非接続運用PASS（Owner報告）。 | 使用版・実施日未記録。信号の有無は03の測定対象。 |
 
 ## 6. 構成Aと構成B：実機セキュリティ試験
@@ -222,21 +232,21 @@ Bの試験が **FAIL / BLOCKED / NOT RUN** の場合、その保護が有効で�
 
 ## 8. 要件ID → テストID対応表
 
-以下は、`SYSTEM_REQUIREMENTS.md` v0.8の**全56 Must要件**の証拠を追跡する。旧Aは§4.3の統合版、A〜Dは同節の追加報告（使用版未記録）。PoCは§4.2、Hostは当該ソースのCTest、ELFは§5の固定ARM Release。表示改善版の実機はNOT RUN。各行は確認した範囲を示し、G6は公開する版に対して判定する。[公開参照・製品試験](../tests/reference/README.md) · [Hostの試験](../tests) · [Aの実機記録と手順](../firmware/README.md) · [Bの試験手順と公開残件](ROADMAP.md)
+以下は、`SYSTEM_REQUIREMENTS.md` v0.8の**全56 Must要件**の証拠を追跡する。旧Aは§4.3の統合版、A〜Dは同節の追加報告（使用版未記録）。PoCは§4.2、Hostは当該ソースのCTest、ELFは§5の固定ARM Release。新Aは§4.3の表示改善版Legacyの実機報告。各行は確認した範囲を示し、G6は公開する版に対して判定する。[公開参照・製品試験](../tests/reference/README.md) · [Hostの試験](../tests) · [Aの実機記録と手順](../firmware/README.md) · [Bの試験手順と公開残件](ROADMAP.md)
 
 | 要件ID | 主な対応テスト | 現在の証拠と残件 |
 |---|---|---|
-| FR-01 | TC-UI-01 | 旧Aの全3形式選択・Host app。表示改善版は語ページを差分確認。 |
+| FR-01 | TC-UI-01 | 旧Aの全3形式選択・Host app。 |
 | FR-02 | TC-BIP-01〜05 | Trezor公開8例、旧Aの全1・混合一致。 |
-| FR-03 | TC-LEG-01〜07 | 固定Moneroの公開5例、旧Aの全1・混合一致。 |
+| FR-03 | TC-LEG-01〜07 | 固定Moneroの公開5例、旧Aの全1・混合一致。新Aでも混合99回から25語が一致。 |
 | FR-04 | TC-POL-01〜07 | 固定Polyseed公開6例・復元、旧Aの全1・混合一致。 |
-| FR-05 | TC-MATH-02, TC-UI-02, TC-UI-11 | Host buttons/navigation/appの抑止・境界、PoC。新Aは通常入力とUNDOを差分確認。 |
-| FR-06 | TC-UI-03, TC-UI-12 | Host進捗・旧Aの件数。TC-UI-12は定性条件で判定。 |
-| FR-07 | TC-MATH-05, TC-UI-04, TC-UI-11 | BigInt UNDO、Host、旧統合版Bの訂正・中止・再生成PASS。 |
+| FR-05 | TC-MATH-02, TC-UI-02, TC-UI-11 | Host buttons/navigation/appの抑止・境界、PoC。新Aの99回入力・UNDOはPASS、意図しない確定は報告なし。 |
+| FR-06 | TC-UI-03, TC-UI-12 | Host進捗・旧Aの件数。新AでUNDO後の0件を確認。TC-UI-12の定性判定は§4.3でPASS。 |
+| FR-07 | TC-MATH-05, TC-UI-04, TC-UI-11 | BigInt UNDO、Host、旧統合版Bの訂正・中止・再生成、新AのUNDO後0件がPASS。 |
 | FR-08 | TC-MATH-03, TC-UI-05 | Hostの未完了・閾値、旧Aの全6棄却と0件。 |
-| FR-09 | TC-UI-06, TC-UI-11 | 旧A全ページ一致、Host部分描画。新Aで可読性とFINISH。 |
+| FR-09 | TC-UI-06, TC-UI-11 | 旧A全ページ一致、Host部分描画。新Aの25語の閲覧とFINISHがPASS。 |
 | FR-10 | TC-POL-03, TC-POL-08, TC-UI-07, TC-UI-13 | Hostの代表月・境界・UI訂正、旧Aの年月入力。旧統合版Bで訂正PASS。 |
-| FR-11 | TC-UI-08, TC-SEC-06 | Host共通消去と旧統合版Bの二段階確認。新Aは語ページからFINISHを確認。 |
+| FR-11 | TC-UI-08, TC-SEC-06 | Host共通消去と旧統合版Bの二段階確認。新AのFINISHでNO復帰、二段階確認、消去後の初期状態がPASS。 |
 | FR-12 | TC-UI-01, TC-UI-06 | 辞書・形式と英語画面を旧Aで照合、Host UI。 |
 | FR-13 | TC-UI-09, TC-UI-16, TC-SEC-12 | Host模擬時計・PoC、旧統合版Cの警告・解除・自動消去PASS。 |
 | FR-14 | TC-UI-08, TC-UI-10, TC-SEC-06 | Host app/timerのタイムアウト・エラー・破棄。旧統合版B/Cで報告された範囲はPASS。 |
@@ -252,7 +262,7 @@ Bの試験が **FAIL / BLOCKED / NOT RUN** の場合、その保護が有効で�
 | AR-02 | TC-REL-01, TC-REL-06 | ARMベアメタルELF・リンク構成、旧A起動。 |
 | AR-03 | TC-REL-01〜02 | 同一CoreのHostとPicoビルド、旧Aの3形式照合。 |
 | AR-04 | TC-UI-10, TC-REL-06 | Hostの模擬バス・時計を用いた同一アプリと依存検査。 |
-| AR-05 | TC-UI-01〜12, TC-SEC-14 | PoC、旧統合版A/Bで2電源・年月訂正・破棄を確認。新版の語句閲覧は実機待ち。 |
+| AR-05 | TC-UI-01〜12, TC-SEC-14 | PoC、旧統合版A/Bで2電源・年月訂正・破棄を確認。新Aで3ボタンによるLegacyの入力・全語閲覧・終了がPASS。 |
 | AR-06 | TC-REL-05, TC-UI-11 | 部品・組立・配線とOwner旧A。独立した組立追試はNOT RUN。 |
 | AR-07 | TC-REL-04, TC-REL-06 | 固定辞書・SDK等の出典と条件。G0で固定参照・辞書を採用。本体MIT・第三者原ライセンスを同梱。 |
 | SE-01 | TC-SEC-02 | 製品ソース・ELFで秘密の永続書込み経路なし。 |
@@ -263,7 +273,7 @@ Bの試験が **FAIL / BLOCKED / NOT RUN** の場合、その保護が有効で�
 | SE-06 | TC-HW-08, TC-REL-06 | 脅威・A/Bの保証範囲を明記。B実測結果の反映はG5。 |
 | SE-07 | TC-SEC-07, TC-SEC-13 | Host全域転送・部分失敗と表示元消去。実機I²C/SRAMはNOT RUN。 |
 | SE-08 | TC-SEC-09, TC-SEC-15 | CRT/map、旧Aの初期画面・新規0件。実機BSS測定NOT RUN。 |
-| SE-09 | TC-SEC-06, TC-UI-08〜10 | Host正常・異常の共通処理、旧A棄却／未接続。新Aの操作・ゲート測定。 |
+| SE-09 | TC-SEC-06, TC-UI-08〜10 | Host正常・異常の共通処理、旧A棄却／未接続。新AはFINISH後に初期状態へ復帰。物理消去の実測は§5。 |
 | SE-10 | TC-SEC-01, TC-SEC-05 | ELFで描画・codecの退避と消去、FIFO・例外の限界。実機は指定範囲のみ計画。 |
 | SE-11 | TC-HW-01〜08 | 版別資料・ホスト署名照合。実基板の各経路はG5でNOT RUN。 |
 | SE-12 | TC-SEC-03, TC-REL-06 | 製品ELFで出力・診断経路検査。通信実測NOT RUN。 |
@@ -274,12 +284,12 @@ Bの試験が **FAIL / BLOCKED / NOT RUN** の場合、その保護が有効で�
 | SE-17 | TC-SEC-10, TC-REL-06 | 旧A電源断後のUI、異常終了の保証限界を記載。実機リセット／WDT残件。 |
 | QA-01 | TC-REL-01, TC-MATH-01〜08 | GCC/Clang CTestのBigInt・符号化試験。TC-MATH-08の比較と採用完了。 |
 | QA-02 | TC-BIP-05, TC-LEG-06, TC-POL-06 | Trezor/Monero/Polyseedの固定版と公開19例。 |
-| QA-03 | TC-MATH-02〜03, TC-UI-02〜12, TC-SEC-10 | Hostの入力・異常・タイマー境界、PoCと旧A。旧統合版B/Cで操作・警告を確認。新Aは語ページと異常リセット測定が残る。 |
-| QA-04 | TC-REL-02 | 旧Aの3形式でTC-REL-02 PASS、新Aは表示の変更箇所を再確認。 |
+| QA-03 | TC-MATH-02〜03, TC-UI-02〜12, TC-SEC-10 | Hostの入力・異常・タイマー境界、PoCと旧A。旧統合版B/Cで操作・警告を確認。新Aの語ページはPASS。異常リセットの実測はG4に残る。 |
+| QA-04 | TC-REL-02 | 旧Aの3形式でTC-REL-02 PASS、新AではLegacyの99回入力・25語の表示差分がPASS。 |
 | QA-05 | TC-REL-03 | 固定SDK/Arm・独立ビルドのUF2比較。配布候補単位で再照合。 |
 | QA-06 | TC-REL-04〜06 | レビュー配布物・NOTICE・組立案内。独自部分MIT採用。第三者組立、G5/G6待ち。 |
 | QA-07 | TC-REL-07 | 全56行を維持し証拠・不足を記録。リリース版で最終判定。 |
-| QA-08 | TC-SEC-06, TC-UI-08〜10 | Host共通消去、故障注入。旧統合版B/Cの破棄・警告、新AはFINISH後の画面を確認。 |
+| QA-08 | TC-SEC-06, TC-UI-08〜10 | Host共通消去、故障注入。旧統合版B/Cの破棄・警告、新AのFINISH後の初期画面はPASS。 |
 | QA-09 | TC-SEC-07〜08, TC-SEC-13, TC-SEC-15 | Hostの全域ゼロ・部分転送失敗。実機での転送／フレーム測定NOT RUN。 |
 | QA-10 | TC-SEC-03〜05, TC-HW-08, TC-REL-06 | AのELF・リンク・消去監査。Bの保護実測と正式配布物が未確定。 |
 
@@ -331,7 +341,7 @@ Known limitations:
 |---|---|---|
 | TP-D-01 | 参照コミット・辞書ハッシュ・出目変換は承認済み。採用根拠と復元条件は[決定記録](DECISIONS.md)で追跡 | §3、§9 |
 | TP-D-02 | 300秒警告＋30秒で消去・任意の3ボタンの新規押下で再300秒に確定。警告の画面表示・デバウンス・誤操作耐性は実機検証 | TC-UI-09, TC-UI-16、TC-SEC-12 |
-| TP-D-03 | ボタン数・役割は3個（LEFT／RIGHT／ENTER）に決定。構成AのGPIO・25 msデバウンス・配置・折返しはP1-Hで確認した設定を使う。TC-UI-12はOwner承認の定性基準、実機は[表示差分の手順](../firmware/README.md#差分実機確認) | TC-UI-02〜04, TC-UI-11〜12 |
+| TP-D-03 | ボタン数・役割は3個（LEFT／RIGHT／ENTER）に決定。構成AのGPIO・25 msデバウンス・配置・折返しはP1-Hで確認した設定を使う。TC-UI-12はOwner承認の定性基準でPASS。[表示差分の実機結果](../firmware/README.md#差分実機確認) | TC-UI-02〜04, TC-UI-11〜12 |
 | TP-D-04 | 具体的なSRAM範囲、秘密オブジェクト、レジスタ・スタックの消去検証 | TC-SEC-01、04〜05、09 |
 | TP-D-05 | SSD1306のGDDRAM全域消去、I2C有限再試行、起動時ゲートは方針確定。最大3試行の転送をHostで検査。統合版の実機報告は未接続・再接続時の外部挙動まで | TC-SEC-07〜08、13、15 |
 | TP-D-06 | RP2350のリビジョン、OTP設定、Bの署名／BOOTSEL／更新／復旧手順 | TC-HW-01〜08 |
@@ -353,6 +363,8 @@ Known limitations:
 - [Monero Core — crypto.cpp](https://github.com/monero-project/monero/blob/master/src/crypto/crypto.cpp)
 - [Polyseed reference implementation](https://github.com/tevador/polyseed)
 - [RP2350 documentation](https://www.raspberrypi.com/documentation/microcontrollers/microcontroller-chips.html)
+
+**v0.10（2026-12-04）**　表示改善版のLegacy実機結果を旧統合版とHostの証拠に対応付け、G3の出口条件を確認。
 
 **v0.9（2026-12-04）**　定性受入条件と旧統合版・新表示の証拠を記録。
 
