@@ -24,7 +24,13 @@ public:
         if (address != 0x3c || disconnected) return false;
         if (data[0] == 0x40) {
             CHECK(size == 129 && page_ >= 0 && page_ <= last_);
-            if (fail_next_page) { fail_next_page = false; return false; }
+            if (fail_word_row && page_ == 2) {
+                // A failed write has already changed the number on the two-word page.
+                CHECK(!std::equal(data + 1, data + 14, pixels.begin() + page_ * 128));
+                std::copy_n(data + 1, 13, pixels.begin() + page_ * 128);
+                fail_word_row = false;
+                return false;
+            }
             std::copy_n(data + 1, 128, pixels.begin() + page_++ * 128);
         } else {
             CHECK(data[0] == 0);
@@ -43,7 +49,7 @@ public:
     }
     std::array<std::uint8_t, 1024> pixels{};
     unsigned resets{}, clears{};
-    bool disconnected{}, fail_next_page{};
+    bool disconnected{}, fail_word_row{};
 private:
     int page_{}, last_{};
 };
@@ -74,6 +80,7 @@ struct Device {
         else if (controller.screen() == Screen::RollDice) {
             tick(0, last_press + 999);
             CHECK(controller.screen() == Screen::RollDice);
+            check_source_erased();
             tick(0, last_press + 1000);
         }
     }
@@ -110,6 +117,13 @@ struct Device {
     void compare_row(const Frame& expected, int row) const {
         CHECK(std::memcmp(&panel.pixels[row*128], expected.page(row).data + 1, 128) == 0);
     }
+    void check_source_erased() const {
+        for (int row = 0; row < Frame::pages; ++row) {
+            const auto& data = oled.frame.page(row).data;
+            CHECK(data[0] == 0x40);
+            CHECK(std::all_of(data + 1, data + 1 + Frame::width, [](auto b) { return b == 0; }));
+        }
+    }
 };
 
 using Run = Device<Controller>;
@@ -134,6 +148,7 @@ void generate_and_read(int format) {
     CHECK(r.controller.screen() == Screen::Dice && r.controller.count() == 0);
     r.right(); r.right(); r.enter(); // a 2, then undo it
     CHECK(r.controller.count() == 1 && r.controller.last() == 2);
+    r.check_source_erased();
     r.left(4); r.enter(); r.enter();
     CHECK(r.controller.count() == 0 && !r.controller.can_undo());
     r.right(3); // face 1
@@ -148,6 +163,7 @@ void generate_and_read(int format) {
         if (first < lengths[format])
             expected.line(4).number(first + 1).text(". ").text(public_word(format, first + 1));
         for (int row = 2; row <= 6; ++row) r.compare_row(expected, row);
+        r.check_source_erased();
         r.right();
     }
     r.left(); r.right(); r.enter();
@@ -326,7 +342,7 @@ void timeout_and_bus_fault() {
         r.boot(); r.choose_format(0);
         r.rolls(102); r.enter();
         CHECK(r.controller.screen() == Screen::Words);
-        r.panel.fail_next_page = true;
+        r.panel.fail_word_row = true;
         r.panel.disconnected = persistent;
         r.right(); // transfer partial or missing
         CHECK(r.controller.disposal() == Disposal::Fault);
@@ -334,14 +350,11 @@ void timeout_and_bus_fault() {
         CHECK(r.controller.count() == 0 && !r.controller.can_undo());
         if (persistent) {
             CHECK(r.panel.resets == 4 && !r.oled.ready());
-            for (int row = 0; row < Frame::pages; ++row) {
-                const auto* bytes = r.oled.frame.page(row).data + 1;
-                CHECK(std::all_of(bytes, bytes + 128, [](auto b) { return b == 0; }));
-            }
+            r.check_source_erased();
             r.panel.disconnected = false;
             r.enter();
             CHECK(r.controller.screen() == Screen::Locked);
-        } else CHECK(r.panel.clears == 2 && r.oled.ready());
+        } else CHECK(!r.panel.fail_word_row && r.panel.clears == 2 && r.oled.ready());
     }
 }
 
@@ -353,10 +366,7 @@ void emergency_stop() {
         r.controller.emergency_stop(r.oled);
         CHECK(r.controller.screen() == Screen::Locked && r.controller.count() == 0);
         CHECK(r.oled.ready() == !disconnected && r.panel.clears == (disconnected ? 1u : 2u));
-        for (int row = 0; row < Frame::pages; ++row) {
-            const auto* bytes = r.oled.frame.page(row).data + 1;
-            CHECK(std::all_of(bytes, bytes + 128, [](auto b) { return b == 0; }));
-        }
+        r.check_source_erased();
     }
 }
 

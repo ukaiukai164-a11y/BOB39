@@ -252,7 +252,14 @@ bool refresh_display(SessionUi& session, Oled& display) {
     }
     session.draw(display.frame);
     const auto pages = gate ? PageRange{} : session.changed_pages();
-    if (display.present(pages.first, pages.last)) return gate || session.rearm_after_draw();
+    if (display.present(pages.first, pages.last)) {
+        // The synchronous transfer no longer uses the source. Even a partial
+        // refresh starts by redrawing the whole frame on the next call.
+        const auto screen = session.screen();
+        if (screen == Screen::Dice || screen == Screen::RollDice || screen == Screen::Words)
+            display.frame.clear();
+        return gate || session.rearm_after_draw();
+    }
 
     // Drop the old session before any bus recovery. Attempt one public start
     // screen after a successful wipe. A fault unique to nonzero pixel data
