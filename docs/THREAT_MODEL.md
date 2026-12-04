@@ -4,7 +4,7 @@
 
 **Last updated:** 2026-12-04
 
-**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.7 / `SYSTEM_REQUIREMENTS.md` v0.7 / `FUTURE_IMPROVEMENTS.md` v0.4
+**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.8 / `SYSTEM_REQUIREMENTS.md` v0.8 / `FUTURE_IMPROVEMENTS.md` v0.4
 
 ## 1. 目的と評価方法
 

@@ -1,6 +1,6 @@
 # BOB39 — User Requirements（要求定義）
 
-**Status:** Draft v0.7（復元手順と利用者の判断範囲）
+**Status:** Draft v0.8（出目変換の正式採用と操作性の判定）
 
 **Last updated:** 2026-12-04
 
@@ -94,12 +94,12 @@ BOB39は**生成専用機**であり、取引署名、ウォレットの常時�
 
 具体的な合否判定は `SYSTEM_REQUIREMENTS.md` と `TEST_PLAN.md` に定義する。
 
-## 7. 未決定事項
+## 7. 設計判断と対応文書
 
 | ID | 論点 | 決定する文書 |
 |---|---|---|
-| D-01 | 形式別の出目回数・棄却時の再試行方法 | `CRYPTO_SPEC.md` |
-| D-02 | Monero Legacy秘密Spend Keyの偏りのない生成方法 | `CRYPTO_SPEC.md` |
+| D-01 | BIP-39／Legacy／Polyseedは102／99／60回とし、棄却時は全回を新しい出目で再試行する。Owner採用済み | `CRYPTO_SPEC.md` |
+| D-02 | Legacyは受理した整数を固定4段で剰余化し、+1で非ゼロの秘密Spend Keyを生成する。Owner採用済み | `CRYPTO_SPEC.md` |
 | D-03 | Polyseedは年→月の選択、UNDOで訂正、開始カーソル**2026年12月**に決定。日・時刻の入力はしない。内部の暦月→10ビット近似birthday変換と表現範囲は `CRYPTO_SPEC.md` に従い、参照実装で検証。初回公開は非暗号化 | `CRYPTO_SPEC.md` / `ARCHITECTURE.md` |
 | D-04 | 物理ボタンはLEFT／RIGHT／ENTERの3個に決定。直前1出目のUNDOを採用。構成Aは試作で確認した出目・メニューの配置を引き継ぐ。統合版の既知入力で番号・語順・ページ移動を照合済み | `ARCHITECTURE.md` / `TEST_PLAN.md` |
 | D-05 | ファームウェア真正性の検証・供給経路の対策 | `THREAT_MODEL.md` |
@@ -123,6 +123,8 @@ BOB39は**生成専用機**であり、取引署名、ウォレットの常時�
 - Legacy seed offset・Polyseed暗号化等の追加パスフレーズ機能は初回公開版に入れず、将来の改善候補とする。
 
 ## 8. 改訂記録
+
+- **v0.8（2026-12-04）**　出目変換の正式採用と操作性の判定を記録。
 
 - **v0.7（2026-12-04）**　対応製品・環境の案内と生成後の利用者の判断を明記。構成Aの操作記録を反映。
 
