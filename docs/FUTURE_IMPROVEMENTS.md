@@ -1,8 +1,10 @@
 # BOB39 — Future Improvements（将来の改善候補）
 
 **Status:** Draft v0.4（VISION原本との照合・改訂記録の整理）  
-**Last updated:** 2026-11-18  
-**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.6 / `SYSTEM_REQUIREMENTS.md` v0.6
+
+**Last updated:** 2026-12-04
+
+**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.7 / `SYSTEM_REQUIREMENTS.md` v0.7
 
 ## 1. 目的
 

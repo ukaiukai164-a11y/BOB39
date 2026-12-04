@@ -1,14 +1,16 @@
 # BOB39 — Cryptographic Specification（暗号仕様）
 
-**Status:** Draft v0.3（ユーザー選択事項を反映・未検証事項は継続）  
-**Last updated:** 2026-11-18  
-**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.6 / `SYSTEM_REQUIREMENTS.md` v0.6 / `THREAT_MODEL.md` v0.4
+**Status:** Draft v0.4（全150ビットの一様生成と製品復元条件）
+
+**Last updated:** 2026-12-04
+
+**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.7 / `SYSTEM_REQUIREMENTS.md` v0.7 / `THREAT_MODEL.md` v0.4
 
 ## 1. 目的と適用範囲
 
 本書は、BOB39で物理サイコロの出目をBIP-39英語24語、Monero Legacy英語25語、Monero Polyseed英語16語に変換するための仕様を定める。初回公開版の対象は3形式すべてである。
 
-本書では、**確定済みの規格上の事実**と、**BOB39として採用を提案する変換方式**を区別する。方式提案の数式・計算値は検算済みだが、暗号コードや参照ウォレットによる互換性テストはまだ完了していない。未検証の部分を実装完了または互換性保証済みとして扱わない。
+本書では、**確定済みの規格上の事実**と、**BOB39として採用を提案する変換方式**を区別する。試験実装の入力表現と判定事項を[方式案のADR](adr/0001-dice-sampling.md)に記録する。参照ウォレットの復元可否はエンコーダの語列一致と別に評価する。
 
 BOB39は**シードフレーズ生成専用機**であり、取引署名、秘密鍵の長期保管、ウォレットへの復元処理を含まない。
 
@@ -86,7 +88,7 @@ Monero Legacyの `M` は**`l−1`**である。受理した `Y ∈ [0,l−2]` �
 
 1. `n=102`回の出目から `X` を得る。
 2. `q=203`、`T=203×2^256` として棄却判定する。
-3. 受理時は `E=X mod 2^256` を**ちょうど32バイト（256ビット）**のエントロピーとして表現する。バイト順を固定し、試験データに明記する（BIP-39に入力するビット列は通常のMSB-first順）。
+3. 受理時は `E=X mod 2^256` を**ちょうど32バイト（256ビット）**のエントロピーとして表現する。BIP-39には整数の上位バイトから渡し、各バイトをMSB-firstで読む。参照TSVの整数列は3形式共通の32バイトLE表現である。
 4. `H = SHA-256(E)` を計算し、その**最初の8ビット**をチェックサムとする。
 5. `E` の256ビットにチェックサム8ビットを連結する。
 6. 264ビットを先頭から11ビットずつ読み取り、各値 `0..2047` を公式英語単語表へ対応付けて24語を出力する。
@@ -133,7 +135,7 @@ w3 = (floor(x/m^2) + w2) mod m
 3. `j=CRC32 mod 24` とする（0-based）。
 4. 25語目には、先頭24語のうちインデックス `j` にある語をもう一度置く。
 
-チェックサムのCRC32パラメータ、テキストのバイト表現、リストの正確な順序はMonero Coreの参照実装と一致させる。
+チェックサムのCRC32はASCII小文字の語頭3バイト×24に対し、初期値と最終XORが0xffffffff、反転多項式0xedb88320のCRC-32/ISO-HDLCを用いる。
 
 ### 5.4 互換性の境界
 
@@ -156,8 +158,8 @@ w3 = (floor(x/m^2) + w2) mod m
 
 1. `n=60`回の出目から `X` を得る。
 2. `M=2^150`、`q=34`、`T=34×2^150` で棄却判定する。
-3. 受理した `Y=X mod 2^150` を**ちょうど150ビット**の秘密値として扱う。シリアライズ時のビット詰め・バイト順は参照実装に合わせて固定する。
-4. これをwallet birthdayと機能フラグと共に、Polyseedの符号化手順へ渡す。
+3. 受理した `Y=X mod 2^150` を**ちょうど150ビット**の秘密値として扱う。統合版の写像候補（CD-03）は下位から19バイトに並べ、19番目の上位2ビットを0とする。上流はこのバイト列から語への符号化を規定する。
+4. これをwallet birthdayと機能フラグと共に、Polyseedの符号化手順へ渡す。Ownerは全150ビットの一様分布と下記の年月規則の維持を承認した。必要な算術棄却を行い、語列の言語競合による追加棄却は行わない。
 
 ### 6.2 機能フラグ・作成時期
 
@@ -188,11 +190,11 @@ birthday = b  // Never silently wrap with & 1023
 | 2～6語目 | 各語の秘密10ビット＋機能ビット1ビット |
 | 7～16語目 | 各語の秘密10ビット＋birthdayビット1ビット |
 
-チェックサムは**GF(2048)上の多項式符号（Reed–Solomon系）**による。計算後に**2語目へMoneroのcoin flagをXOR**する処理を含む。実際のビット配置、有限体演算、coin flag値、各ビットの向き、語索引の並びは**tevador/polyseed参照実装を規範**として詳細化する。CRC32やBIP-39のSHA-256チェックサムで代用してはならない。
+チェックサムは**GF(2048)上の多項式符号（Reed–Solomon系）**による。計算後に**2語目へMoneroのcoin flagをXOR**する処理を含む。参照版はsecret[0..17]を各バイトMSB-first、secret[18]をbit 5から0の順で読む。10ビットごとに下位にメタデータ1ビット（featuresの上位から、続いてbirthdayの上位から）を付す。係数1〜15をこの順に置き、法 x¹¹+x²+1、評価点2で全多項式の値が0になるよう係数0を決める。Moneroのcoin値は0、係数1へのXORで値は変化しない。CRC32やBIP-39のSHA-256チェックサムで代用してはならない。
 
 ### 6.4 鍵導出との境界
 
-Polyseedから秘密鍵を生成する際、参照実装は**PBKDF2-HMAC-SHA256、10000回**の鍵導出を用いる。BOB39の生成専用MVPでは、このウォレット鍵導出をファームウェアへ追加する必要性を検討し、現時点では**16語の正しい生成・復元互換性を必須**とする。秘密Spend Keyの画面表示やウォレット機能は含めない。
+Polyseedから秘密鍵を生成する際、参照実装は**PBKDF2-HMAC-SHA256、10000回**の鍵導出を用いる。統合版は16語の生成までを担う。TC-POL-06では固定v3.0.2の英語指定で秘密150ビット・メタデータ・導出鍵を照合する。製品ではFeather Wallet 2.9.1 Linux x86-64の通常UIで公開6例の秘密spend鍵・秘密view鍵・主アドレスが独立期待値と一致した。同梱v2.0.0は英語を先に自動判定する。固定Monero CLIが2例を拒否する制限を併記する。[復元試験記録](../tests/reference/README.md#english-restoration-and-language-detection)
 
 ### 6.5 代表テスト
 
@@ -229,28 +231,32 @@ Polyseedから秘密鍵を生成する際、参照実装は**PBKDF2-HMAC-SHA256�
 
 **統計テストだけで厳密な一様性を証明したことにはしない。** 数学的証明は数式で示し、実装の正しさは参照実装との照合、境界値テスト、コードレビュー等で別に検証する。
 
-## 9. 初回実装前に確定する事項
+## 9. 初回採用までの判断事項
 
 | ID | 決定事項 | 推奨・状況 | 決定・検証先 |
 |---|---|---|---|
 | CD-01 | 形式別の回数と棄却閾値 | **提案：102 / 99 / 60回**。数学上の一様性・確率は確認済み。実装の複雑さを評価して承認する | `CRYPTO_SPEC.md` / `ARCHITECTURE.md` |
 | CD-02 | 33バイト整数の表現、比較、剰余 | 固定長・ヒープなしを優先。特に`l−1`による剰余の実装を要レビュー | `ARCHITECTURE.md` |
-| CD-03 | Polyseedの実際のビット順・符号計算 | 参照実装の指定コミットと一致させる。単語表・coin flag値の固定が必要 | `CRYPTO_SPEC.md` / `TEST_PLAN.md` |
-| CD-04 | Polyseed作成時期のUIと符号化 | 年→月の3ボタン選択とUNDO、**初期値2026年12月**を確定。月初00:00 UTC（規格初月だけEPOCH）→10ビットbirthdayの計算式を本書に定義。境界と参照実装の一致は未検証 | `ARCHITECTURE.md` / `TEST_PLAN.md` |
+| CD-03 | Polyseedの実際のビット順・符号計算 | 参照版と辞書を固定。整数→19バイトの採用と曖昧な言語判定はADR 0001を参照 | `CRYPTO_SPEC.md` / `TEST_PLAN.md` |
+| CD-04 | Polyseed作成時期のUIと符号化 | 年→月の3ボタン選択とUNDO、**初期値2026年12月**を確定。月初00:00 UTC（規格初月だけEPOCH）→10ビットbirthdayの計算式を本書に定義。境界の試験はTC-POL-03/08 | `ARCHITECTURE.md` / `TEST_PLAN.md` |
 | CD-05 | seed offset・Polyseed passphrase暗号化 | **初回公開では非対応に決定**。将来の改善バックログで再評価 | `FUTURE_IMPROVEMENTS.md` |
 | CD-06 | SHA-256・CRC32・Polyseed多項式演算 | 監査可能な既存実装の再利用と最小依存を評価。独自暗号ライブラリを安易に発明しない | `ARCHITECTURE.md` |
 | CD-07 | 参照コード・単語表のライセンス | 出典・ライセンス・必要なNOTICE・固定コミットを公開 | `ARCHITECTURE.md` / `TEST_PLAN.md` |
 
 ## 10. 参考資料（規範上の優先度）
 
-1. [BIP-39規格原文](https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki) および[公式英語単語表](https://github.com/bitcoin/bips/blob/master/bip-0039/english.txt)
-2. [Monero Core: electrum-words.cpp](https://github.com/monero-project/monero/blob/master/src/mnemonics/electrum-words.cpp) および[Monero Legacy仕様解説](https://docs.getmonero.org/mnemonics/legacy/)
-3. [Monero Core: crypto.cpp](https://github.com/monero-project/monero/blob/master/src/crypto/crypto.cpp) および[edwards25519の位数](https://docs.getmonero.org/cryptography/asymmetric/edwards25519/)
-4. [tevador/polyseed 参照実装・仕様](https://github.com/tevador/polyseed) および[Monero Polyseed仕様解説](https://docs.getmonero.org/mnemonics/polyseed/)
+1. [BIP-39規格原文](https://github.com/bitcoin/bips/blob/13283d7a644ba8e98efe41b937e921aa25328352/bip-0039.mediawiki) および[公式英語単語表](https://github.com/bitcoin/bips/blob/13283d7a644ba8e98efe41b937e921aa25328352/bip-0039/english.txt)
+2. [Monero Core: electrum-words.cpp](https://github.com/monero-project/monero/blob/f1311d4237404ab7da76241dbf10e92a65132cc4/src/mnemonics/electrum-words.cpp) および[Monero Legacy仕様解説](https://docs.getmonero.org/mnemonics/legacy/)
+3. [Monero Core: crypto.cpp](https://github.com/monero-project/monero/blob/f1311d4237404ab7da76241dbf10e92a65132cc4/src/crypto/crypto.cpp) および[edwards25519の位数](https://docs.getmonero.org/cryptography/asymmetric/edwards25519/)
+4. [tevador/polyseed 参照実装・仕様](https://github.com/tevador/polyseed/tree/91b0a954c98f0dbc9cadfcdcb2088ccf83b8ecb8) および[Monero Polyseed仕様解説](https://docs.getmonero.org/mnemonics/polyseed/)
+
+[辞書の順序・原本と正規化したSHA-256・ライセンス](../core/third_party/README.md)。BIP-39の期待値は[Trezor v0.21 vectors.json](https://github.com/trezor/python-mnemonic/blob/d4b106cdec196202d44628026fcb8fedc8ea50c1/vectors.json)を参照。
 
 参照実装との相違を発見した場合は、本書の方式候補を修正する。**互換性を犠牲にして数式だけが正しい独自フォーマットを作らない。**
 
 ## 11. 改訂記録
+
+- **v0.4（2026-12-04）**　統合版の入力表現、規範実装との照合、承認済みの復元経路と既知の制限を明記。
 
 - **v0.3（2026-11-18）：** 2026年12月の選択初期値、月初UTC代表時刻、Polyseed birthdayの変換式・既知境界・未来年月の確認責任を明示。
 - **v0.2（2026-11-18）：** 2000年5月のUI開始カーソルとPolyseedの実際のEPOCHを分離。年→月選択とUNDO、初回公開の非暗号化方針を確定。
@@ -259,4 +265,4 @@ Polyseedから秘密鍵を生成する際、参照実装は**PBKDF2-HMAC-SHA256�
 
 ---
 
-*この文書は実装に先行する仕様案である。未決定事項が確定し、公式実装とのテストベクトル照合が完了するまで、暗号仕様の最終版とはみなさない。*
+*公開ベクトルによるHost照合とOwnerによる方式の採否を個別に記録する。G0の採否と採用済みの復元条件は[決定記録](DECISIONS.md)を参照。*
