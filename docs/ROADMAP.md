@@ -109,7 +109,39 @@ BOB39を、**BIP-39英語24語・Monero Legacy英語25語・Monero Polyseed英�
 4. 自己ビルド後に利用者が自分の署名鍵で更新できる運用を試す。開発者の秘密鍵が配布物に含まれないことを確認する。
 5. A/Bの安全性・使いやすさ・可逆性・自己監査性を比較し、結果をADRと`THREAT_MODEL.md`へ戻す。
 
-**別基板での手順案**　Ownerが基板型番、パッケージ刻印、シリコン・ROM版を記録し、公式データシートの該当版とAppendix Cの適用表を照合する。PCN 28はGPIOパッドのE9とROM変更を含むステッピング差を掲載している。Pico 2 Hという製品名だけで版を推定しない。次に構成AでTC-HW-02の起動・更新・デバッグの観察を記録する。Bは別基板について、Ownerが試験鍵・更新・復旧条件と不可逆点を承認した後にTC-HW-03〜08を行う。記録には正規試験イメージ、改変イメージの拒否、更新後の復旧可否、残る物理リスクを含める。今回の到達点は資料確認と試験案。[RP2350 Datasheet](https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf) · [PCN 28](https://pip-assets.raspberrypi.com/categories/1263-pcn/documents/RP-008771-CC-2-RP235x%20A4%20stepping%20PCN.pdf)
+### 実機の識別とホストで実証した範囲（2026-12-04）
+
+RP2350 Datasheet Release 9（2026-11-19、f6dffdf503a8）のAppendix C（版）とD（エラッタ）、§5.10.2（packaged SRAM image）、§10のOTP／起動を参照。PCN 28を併用する。A2/A3/A4のCHIP_ID.REVISIONは2/3/3、ROMの公開版バイトは2/3/4。GPIO E9はA3で対策、A4も継承。E15はA3で修正、E24はA4で緩和、E25はA4で修正。E28の対象にA2〜A4のOTP頁62/63の特定ロック条件が含まれる。E30は該当するROM reboot呼出し条件、E29/E31はHazard3向け。検証対象はArm Cortex-M33。試験前に記録した版にエラッタを再照合し、A4でも侵襲的な物理攻撃への耐性を断定しない。[公式データシート](https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf) · [PCN 28](https://pip-assets.raspberrypi.com/categories/1263-pcn/documents/RP-008771-CC-2-RP235x%20A4%20stepping%20PCN.pdf) · [セキュリティ白書](https://pip-assets.raspberrypi.com/categories/1260-security/documents/RP-009377-WP-1-Understanding%20RP2350_s%20security%20features.pdf) · [メーカーの物理評価](https://www.raspberrypi.com/news/everything-is-better-with-lasers/) · [A4 Boot ROM](https://github.com/raspberrypi/pico-bootrom-rp2350/tree/c6cdb1711f32c3e34faaebd58618a6d096dbd52e)
+
+外部フラッシュから直接実行（XIP）すると、起動時の検証後にも命令・辞書を外部から読む。通常のcopy-to-RAMにもフラッシュ上の初期コードが残る。統合時点の `7949327` を固定SDK 2.3.1、picotool 2.3.1、Arm GNU 14.3.Rel1で別々にビルドした。COPY_TO_RAMではmainは0x20000110、リセットは0x1000015a。NO_FLASHのELFを**署名してから**フラッシュ格納用UF2にパッケージしたホスト試験では、ROM用LOAD_MAPが60,452バイトをSRAMへ指定し、ベクタ0x20000000、エントリ0x2000018b。コード・辞書・定数もSRAMに置ける。この値は当該コミットのもので、リリース候補ごとにサイズ・実行経路を調べ直す。[SDKのパッケージ処理](https://github.com/raspberrypi/pico-sdk/blob/079c6f39023649b154152db30f1d781e884879bc/tools/CMakeLists.txt) · [固定picotool](https://github.com/raspberrypi/picotool/tree/2041936441b48a3cc53ae3da9e805229fe8f4e18)
+
+公開済みSDKサンプル鍵を使ったホスト試験では、正常画像はhashとsignatureが両方verified、公開バナーの1ビット変更品は両方incorrect。両画像に格納された公開点も期待値と一致した。picotool infoはどちらも終了コード0なので、表示属性と公開鍵の一致まで確認する。ホストで下準備した画像は試験用であり、利用者の鍵を登録したBoot ROMの強制・更新・復旧は別基板で確認する。
+
+P3修正コミット `cf7ea64` でも同じ検査を再実行した。フラッシュ0x10000000からSRAM 0x20000000へ0xf528バイト、ベクタ0x20000000、エントリ0x2000018b、SP 0x20082000。この版のCOPY_TO_RAMでは先頭524バイトが実行可能なXIP領域に残った。実ベクタの先頭2語、期待する公開点、正常／LOAD_MAPが指定するデータ中央の1ビット変更時の両判定を[ホスト検証ツール](../tools/check-sram-image.py)で検査できる。Linux上で[P1-Hの取得手順](../p1h/README.md#ビルド環境)どおり固定サブモジュール（Mbed TLSを含む）を取得したSDK Git checkout、Arm、署名機能付き・USBなしpicotoolを使い、別ディレクトリで実行する。ツールはSDKに公刊されたサンプルだけを使用し、一時ファイルを終了時に除去する。
+
+```sh
+cmake -S firmware -B build-b-sram -G Ninja -DPICO_BOARD=pico2 -DPICO_NO_FLASH=1 \
+  -DCMAKE_BUILD_TYPE=Release -DPICO_SDK_PATH="$PICO_SDK_PATH" \
+  -DPICO_TOOLCHAIN_PATH="$PWD/build-tools/arm-gnu-toolchain-14.3.rel1-x86_64-arm-none-eabi" \
+  -Dpicotool_DIR="$PWD/build-tools/local/lib/cmake/picotool"
+cmake --build build-b-sram --target bob39
+python3 tools/check-sram-image.py "$PICO_SDK_PATH" build-tools/local/bin/picotool build-b-sram/bob39.elf
+```
+
+### TC-HW-01〜08の記録手順
+
+全項目の**実機判定はNOT RUN**。公開パターンしか使っていない非無線基板、確認した版のELF/UF2とそのSHA、電源、必要に応じUSB対応picotool 2.3.1・SWDプローブを使う。ビルド用picotoolはUSBサポートなし。Aでは公開識別・状態の読取りと既存の書込み／起動記録を使う。Bは専用基板を識別し、設定前の状態、予定する設定の全項目と不可逆点、信頼する公開鍵の指紋・所有者、故障・紛失時の回復可能性・失う基板をOwnerが確認してから実機検証へ進む。
+
+| TC-HW | 操作と対照 | 合格に必要な証拠 |
+|---|---|---|
+| 01 | 型番・刻印を記録。構成AのBOOTSELで公開ROM先頭の版領域のみを `picotool save -r 0x10 0x14 rom-id.bin`、`od -An -tu1 -j3 -N1 rom-id.bin` で確認。SWDのSYSINFO.CHIP_ID（0x40000000）上位4ビットと照合。 | 実測したSi/ROMの組、資料版、適用エラッタ。A3/A4はROMまで照合。 |
+| 02 | Aを電源OFFからBOOTSEL起動。USB対応picotoolの `info -d` の結果からtype/package/secure boot/debug enable/secure debug enableだけを記録。SWDの公開ROM版読取りと通常電源で既知Aが起動することを確認。 | ブート・デバッグ・更新で実際に利用可能な経路とROMの表示値。表示されなかった属性は不明。OTPやSRAMを一括取得する必要はない。 |
+| 03 | 同じPC・プローブでAの公開ROM版読取りを陽性対照とし、Bの各コアと設定したデバッグレベルで同じアクセスを確認後、Aで再確認。 | 予定した制限が実測と一致。通信不良とアクセス拒否を区別。 |
+| 04 | 空の試験セッションで承認した試験鍵・別鍵・未署名・1ビット変更の各識別可能画像を用意しBの通常電源投入を比較。 | 信頼鍵の正常画像だけが実行される。拒否、別スロットや既存正常画像へのフォールバックをそれぞれ記録。 |
+| 05 | BOOTSELのUSB MSC/PICOBOOT、UART起動、SWDを事前の許可表と比較。専用試験フラッシュで更新中断後、事前保管した正常署名画像への復旧を試す。 | 更新権限・復旧できる経路と閉じた経路、停電と鍵紛失の結果を記録。想定した復旧ができない場合はBを推奨しない。 |
+| 06 | 最終署名イメージのLOAD_MAP、ベクタ、エントリ、コード・辞書・定数のアドレスと全ブート経路を照合。専用基板でSRAM候補の正規版が動作し変更品が拒否されるか確認。 | 検証後に使用する外部データや起動stubを特定し、残余リスクを判断。外部データ・代替起動・実行中の物理侵襲は個別評価。 |
+| 07 | 利用者が自分でソースを再ビルドし、オフラインで管理する専用試験鍵で署名。公開鍵指紋と署名前の内容を照合し、バックアップからの正規更新と別鍵の拒否を確認。 | 鍵所有者、保管・復旧責任、交換・失効の可否、喪失時の更新可否、署名前の再現性。個別鍵の署名済みUF2は別の成果物。 |
+| 08 | A/Bの部品調達、同じビルドの再現、設定確認・監査の手間、費用、所有者による更新・復旧と残余リスクを01〜07の記録で比較。 | 利用者が選べる導入法と制限、採用・見送りのOwner決定をADR化。専用基板・プローブ・予備部品の費用と不可逆設定失敗時の交換を含む。 |
 
 **出口条件（G5）：** TC-HW-01〜08を記録し、推奨するBの手順または採用見送りの根拠を確定する。Bが未検証なら「安全なB構成」とは表示せず、初回公開方針を再検討する。
 
@@ -128,15 +160,15 @@ BOB39を、**BIP-39英語24語・Monero Legacy英語25語・Monero Polyseed英�
 
 ## 10. 初期バックログと現在の受入状況
 
-**PR #3のマージ対象**　3形式のシード生成、構成Aの統合、公開入力による実機照合、版付きの復元案内。最新CI・差分と下記の証拠をOwnerが確認してマージする。正式リリースの判定はG6で行う。
+**マージ済みの基準**　2026-12-04のPR #3で3形式の生成、構成A統合、公開入力の実機照合と版付きの復元案内を統合した。今回のP3候補は表示中の秘密コピーと配布検証を改善した。正式リリースの判定はG6で行う。
 
 | ゲート | 現在の証拠と後続作業 |
 |---|---|
 | G0・G2 | 参照コミット・辞書を固定し、算術3,501件と3形式の公開19例をHostで照合。TC-POL-06は新条件でPASS。固定Monero CLIの2例拒否を既知の制限として記録した。TC-MATH-08の方式比較はADRにあり、出目回数・剰余実装・Polyseed整数→19バイト写像の正式採否はG0で扱う。[決定記録](DECISIONS.md) · [参照・製品試験](../tests/reference/README.md) |
 | G1 | P1-HのH1〜H8はOwner報告でPASS。PoCの試験記録は§4。 |
 | G3 | TC-REL-02は3形式の全1・混合入力でPASS。混合入力の全ページと全6の棄却・再選択後0件を実機で確認。統合Host試験の結果もあり、TC-UI-12の操作時間・誤入力・UNDO回数と定量閾値など、全TC-UIの受入には残件がある。[構成A実機の記録](../firmware/README.md#統合版の実機結果) |
-| G4 | Hostの故障注入、最適化ARMの消去命令、開発用UF2の再現性を確認。実機はOLED未接続・押下・再接続と、単語表示中の電源断後の初期画面・新規0件を確認。給電条件、通信の実測、異常時の残留と保証限界の評価は後続。 |
-| G5・G6 | 構成BはOwnerが別基板と個別手順を承認してから評価する。正式公開にはライセンス・配布物、56要件に対する最終受入が残る。 |
+| G4 | Hostの故障注入、最適化ARMの消去命令、開発用UF2の再現性を確認。実機はOLED未接続・押下・再接続と、単語表示中の電源断後の初期画面・新規0件を確認。P3候補は通常復帰の描画スタックと転送直後の本体フレームを消去。実機の電源別操作・通信・管理SRAM・異常時の限界評価が残る。[領域別の機械語監査](ARCHITECTURE.md#構成aの最適化済みイメージで確認した範囲) · [差分実機手順](../firmware/README.md#残る実機試験構成a) |
+| G5・G6 | 構成BのSRAM配置・ファイル署名をホスト検証（§8）。別基板の強制・更新・復旧はNOT RUN。Aのレビュー配布物を用意し、正式公開には本体ライセンス、独立組立追試、公開版の配布照合、[56要件の証拠](TEST_PLAN.md#8-要件id--テストid対応表)とOwner最終受入が残る。 |
 
 以下は当初の作業順序。
 

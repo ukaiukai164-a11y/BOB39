@@ -168,6 +168,20 @@ PCと実機は可能な範囲で同一のCoreソースを使用する。参照�
 
 **セキュリティ試験の限界：** 「既知パターンをゼロ化できた」ことは、全レジスタ、全スタックコピー、シリコンの物理残留、電源断時の残留、表示器内部の全物理セルが消去されたことを証明しない。各結果には「観測したこと／観測できないこと」を併記する。
 
+### 構成Aの証拠と未実施項目
+
+Hostの試験対象は公開入力での状態・転送モデル、ELFの検査対象は固定Releaseの命令。2026-12-03の旧Aの観察は§4.3、個々のデータ領域と機械語は[アーキテクチャ](ARCHITECTURE.md#構成aの最適化済みイメージで確認した範囲)、実機の条件・手順・記録欄は[構成Aの残る試験](../firmware/README.md#残る実機試験構成a)を参照。
+
+| TC-SEC | 実行済みの確認 | 残る判定 |
+|---|---|---|
+| 01・05・11 | 累積値→抽出→符号化→語索引→表示→FIFOの所有期間を点検。辞書ポインタの退避と送信後フレームを修正し、固定ELFで復帰時ゼロ書込み、Hostで3画面の転送後ゼロを検査。 | 公開パターンに限定した実機SWD測定はNOT RUN。非同期の全CPU状態は未保証。 |
+| 02・03 | リンクした製品に永続書込み、標準出力、USB/UARTの送信、H7・Host診断の入口を認めず。SDKのUSB電源停止とIRQ初期化を識別。 | 03の物理通信測定はNOT RUN。BOOTSELの振る舞いと区別。 |
+| 04・06 | Hostで指定領域・FINISH/CANCEL/RESTART・算術棄却・内部エラー・警告期限・表示障害の消去と遷移。固定ELFにvolatile byte store、codec/描画のスタック消去。 | ハードフォルト、即時リセットや電源断が同期復帰する前提は置かない。実機指定領域の検査はNOT RUN。 |
+| 07・08・13・15 | Hostで同一アドレスの全8頁・表示ON・起動ゲートを確認。NACK・期限切れ等を失敗として返す模擬バスで各頁失敗／ON失敗、途中13バイト転送後の失敗、先頭からの復旧・持続故障を検査。旧Aの未接続ロック・押下・再接続での起動はPASS。 | 実機の全バイト・ACKはNOT RUN。転送完了で判定可能な範囲と、読戻せないセルを記録。SDKの周辺リセット待ちは書込み期限の外。 |
+| 09・10 | CRTのBSSゼロ範囲・スタック境界、既定例外ハンドラを確認。旧Aの単語表示中電源断後に旧セッションへ復帰しなかった。 | リセット初期化のSWD観測、診断用watchdog試験はNOT RUN。電源断前の消去完了は観測不能。 |
+| 12 | Hostで各画面、警告解除の3キー、299/300/329/330秒・確認2のYES競合、PoCのH1〜H8。 | 新Aで時計と表示の対応を測定。 |
+| 14 | Hostと製品ソースにPC必須経路なし。 | 実際のAC／モバイルバッテリーで完結する試験はNOT RUN。 |
+
 ## 6. 構成Aと構成B：実機セキュリティ試験
 
 **A（開発・検証）：** OTPの不可逆変更を行わない開発用基板で、公開ダミー値を使って正常系・障害系を試験する。SWD等が使用できることを前提に、この構成を物理読み出し耐性があるものとして表示しない。
@@ -202,66 +216,66 @@ Bの試験が **FAIL / BLOCKED / NOT RUN** の場合、その保護が有効で�
 
 ## 8. 要件ID → テストID対応表
 
-以下は、`SYSTEM_REQUIREMENTS.md` v0.7の**全56 Must要件**を対象とする最小トレーサビリティである。各テストが実施されるまでは、この表は「カバレッジ計画」であって、合格の証拠ではない。
+以下は、`SYSTEM_REQUIREMENTS.md` v0.7の**全56 Must要件**の証拠を追跡する。旧Aは§4.3の統合版、PoCは§4.2、Hostは当該ソースのCTest、ELFは§5の固定ARM Releaseを指す。新Aの実機はNOT RUN、正式採否待ちはBLOCKED。各行は確認した範囲を示し、G6は公開する版に対して判定する。[公開参照・製品試験](../tests/reference/README.md) · [Hostの試験](../tests) · [Aの実機記録と手順](../firmware/README.md) · [Bの試験手順と公開残件](ROADMAP.md)
 
-| 要件ID | 主な対応テスト |
-|---|---|
-| FR-01 | TC-UI-01 |
-| FR-02 | TC-BIP-01〜05 |
-| FR-03 | TC-LEG-01〜07 |
-| FR-04 | TC-POL-01〜07 |
-| FR-05 | TC-MATH-02, TC-UI-02, TC-UI-11 |
-| FR-06 | TC-UI-03, TC-UI-12 |
-| FR-07 | TC-MATH-05, TC-UI-04, TC-UI-11 |
-| FR-08 | TC-MATH-03, TC-UI-05 |
-| FR-09 | TC-UI-06, TC-UI-11 |
-| FR-10 | TC-POL-03, TC-POL-08, TC-UI-07, TC-UI-13 |
-| FR-11 | TC-UI-08, TC-SEC-06 |
-| FR-12 | TC-UI-01, TC-UI-06 |
-| FR-13 | TC-UI-09, TC-UI-16, TC-SEC-12 |
-| FR-14 | TC-UI-08, TC-UI-10, TC-SEC-06 |
-| CR-01 | TC-MATH-01, TC-SEC-12, TC-REL-06 |
-| CR-02 | TC-MATH-03, TC-MATH-06〜07 |
-| CR-03 | TC-BIP-01〜05 |
-| CR-04 | TC-LEG-01〜06 |
-| CR-05 | TC-POL-01〜06, TC-POL-08 |
-| CR-06 | TC-UI-05, TC-LEG-07, TC-POL-07 |
-| CR-07 | TC-UI-01, TC-REL-02 |
-| CR-08 | TC-BIP-05, TC-LEG-06, TC-POL-06 |
-| AR-01 | TC-HW-01, TC-REL-05 |
-| AR-02 | TC-REL-01, TC-REL-06 |
-| AR-03 | TC-REL-01〜02 |
-| AR-04 | TC-UI-10, TC-REL-06 |
-| AR-05 | TC-UI-01〜12, TC-SEC-14 |
-| AR-06 | TC-REL-05, TC-UI-11 |
-| AR-07 | TC-REL-04, TC-REL-06 |
-| SE-01 | TC-SEC-02 |
-| SE-02 | TC-SEC-03 |
-| SE-03 | TC-SEC-01, TC-SEC-04〜06 |
-| SE-04 | TC-HW-04〜05, TC-REL-06 |
-| SE-05 | TC-SEC-14 |
-| SE-06 | TC-HW-08, TC-REL-06 |
-| SE-07 | TC-SEC-07, TC-SEC-13 |
-| SE-08 | TC-SEC-09, TC-SEC-15 |
-| SE-09 | TC-SEC-06, TC-UI-08〜10 |
-| SE-10 | TC-SEC-01, TC-SEC-05 |
-| SE-11 | TC-HW-01〜08 |
-| SE-12 | TC-SEC-03, TC-REL-06 |
-| SE-13 | TC-SEC-04, TC-REL-06 |
-| SE-14 | TC-SEC-11 |
-| SE-15 | TC-SEC-12, TC-UI-09, TC-UI-16 |
-| SE-16 | TC-SEC-08, TC-SEC-13, TC-SEC-15 |
-| SE-17 | TC-SEC-10, TC-REL-06 |
-| QA-01 | TC-REL-01, TC-MATH-01〜08 |
-| QA-02 | TC-BIP-05, TC-LEG-06, TC-POL-06 |
-| QA-03 | TC-MATH-02〜03, TC-UI-02〜12, TC-SEC-10 |
-| QA-04 | TC-REL-02 |
-| QA-05 | TC-REL-03 |
-| QA-06 | TC-REL-04〜06 |
-| QA-07 | TC-REL-07 |
-| QA-08 | TC-SEC-06, TC-UI-08〜10 |
-| QA-09 | TC-SEC-07〜08, TC-SEC-13, TC-SEC-15 |
-| QA-10 | TC-SEC-03〜05, TC-HW-08, TC-REL-06 |
+| 要件ID | 主な対応テスト | 現在の証拠と残件 |
+|---|---|---|
+| FR-01 | TC-UI-01 | 旧Aの全3形式選択・Host app。新Aは操作計測と共に確認。 |
+| FR-02 | TC-BIP-01〜05 | Trezor公開8例、旧Aの全1・混合一致。 |
+| FR-03 | TC-LEG-01〜07 | 固定Moneroの公開5例、旧Aの全1・混合一致。 |
+| FR-04 | TC-POL-01〜07 | 固定Polyseed公開6例・復元、旧Aの全1・混合一致。 |
+| FR-05 | TC-MATH-02, TC-UI-02, TC-UI-11 | Host buttons/navigation/appの抑止・境界、PoC。新A計測。 |
+| FR-06 | TC-UI-03, TC-UI-12 | Host進捗・旧Aの件数。実測負担は閾値未承認。 |
+| FR-07 | TC-MATH-05, TC-UI-04, TC-UI-11 | BigInt UNDO、Host操作とPoC。新Aの訂正・中止。 |
+| FR-08 | TC-MATH-03, TC-UI-05 | Hostの未完了・閾値、旧Aの全6棄却と0件。 |
+| FR-09 | TC-UI-06, TC-UI-11 | 旧A全ページ一致、Host部分描画。新Aで可読性とFINISH。 |
+| FR-10 | TC-POL-03, TC-POL-08, TC-UI-07, TC-UI-13 | Hostの代表月・境界・UI訂正、旧Aの年月入力。新A訂正。 |
+| FR-11 | TC-UI-08, TC-SEC-06 | Host共通消去と確認2段。新Aで終了操作。 |
+| FR-12 | TC-UI-01, TC-UI-06 | 辞書・形式と英語画面を旧Aで照合、Host UI。 |
+| FR-13 | TC-UI-09, TC-UI-16, TC-SEC-12 | Host模擬時計・PoC。新Aで確認2中の警告と消去。 |
+| FR-14 | TC-UI-08, TC-UI-10, TC-SEC-06 | Host app/timerのタイムアウト・エラー・破棄。新Aで2段階。 |
+| CR-01 | TC-MATH-01, TC-SEC-12, TC-REL-06 | 入力元はaccumulatorの確定目のみ。タイマーはUI専用、コード検査。 |
+| CR-02 | TC-MATH-03, TC-MATH-06〜07 | ADR全単射・閾値とBigInt照合。方式採否はG0。 |
+| CR-03 | TC-BIP-01〜05 | 公開8例のSHA先頭8ビット・語列照合。 |
+| CR-04 | TC-LEG-01〜06 | BigIntの非ゼロスカラー、固定Monero参照照合。 |
+| CR-05 | TC-POL-01〜06, TC-POL-08 | 全域と年月・GF・参照復号を照合。19バイト写像の正式採否はG0。 |
+| CR-06 | TC-UI-05, TC-LEG-07, TC-POL-07 | Hostの不足・範囲外・拒否、旧A全6。復元側の誤り検出例は参照記録。 |
+| CR-07 | TC-UI-01, TC-REL-02 | 形式ごとの画面・語数を旧Aで照合、復元案内。 |
+| CR-08 | TC-BIP-05, TC-LEG-06, TC-POL-06 | BigInt・3規範出力、固定製品での復元は参照記録の範囲。 |
+| AR-01 | TC-HW-01, TC-REL-05 | 旧Aは非無線Pico 2。刻印・Si/ROM版実測はNOT RUN。 |
+| AR-02 | TC-REL-01, TC-REL-06 | ARMベアメタルELF・リンク構成、旧A起動。 |
+| AR-03 | TC-REL-01〜02 | 同一CoreのHostとPicoビルド、旧Aの3形式照合。 |
+| AR-04 | TC-UI-10, TC-REL-06 | Hostの模擬バス・時計を用いた同一アプリと依存検査。 |
+| AR-05 | TC-UI-01〜12, TC-SEC-14 | PoCと旧Aの基本操作。新Aの年月・破棄・2電源。 |
+| AR-06 | TC-REL-05, TC-UI-11 | 部品・組立・配線とOwner旧A。独立した組立追試はNOT RUN。 |
+| AR-07 | TC-REL-04, TC-REL-06 | 固定辞書・SDK等の出典と条件。G0正式採否・本体ライセンス未決。 |
+| SE-01 | TC-SEC-02 | 製品ソース・ELFで秘密の永続書込み経路なし。 |
+| SE-02 | TC-SEC-03 | 製品リンク・設定点検、実バス測定NOT RUN。 |
+| SE-03 | TC-SEC-01, TC-SEC-04〜06 | 所有表・最適化命令とHost公開画像。実機管理SRAMの測定NOT RUN。 |
+| SE-04 | TC-HW-04〜05, TC-REL-06 | Aの入手・照合・書込み手順。Bの署名強制／復旧はNOT RUN。 |
+| SE-05 | TC-SEC-14 | 旧Aの画面操作、AC・バッテリー別に全行程はNOT RUN。 |
+| SE-06 | TC-HW-08, TC-REL-06 | 脅威・A/Bの保証範囲を明記。B実測結果の反映はG5。 |
+| SE-07 | TC-SEC-07, TC-SEC-13 | Host全域転送・部分失敗と表示元消去。実機I²C/SRAMはNOT RUN。 |
+| SE-08 | TC-SEC-09, TC-SEC-15 | CRT/map、旧Aの初期画面・新規0件。実機BSS測定NOT RUN。 |
+| SE-09 | TC-SEC-06, TC-UI-08〜10 | Host正常・異常の共通処理、旧A棄却／未接続。新Aの操作・ゲート測定。 |
+| SE-10 | TC-SEC-01, TC-SEC-05 | ELFで描画・codecの退避と消去、FIFO・例外の限界。実機は指定範囲のみ計画。 |
+| SE-11 | TC-HW-01〜08 | 版別資料・ホスト署名照合。実基板の各経路はG5でNOT RUN。 |
+| SE-12 | TC-SEC-03, TC-REL-06 | 製品ELFで出力・診断経路検査。通信実測NOT RUN。 |
+| SE-13 | TC-SEC-04, TC-REL-06 | Hostの公開パターンとARMゼロ書込み。実機SWD測定NOT RUN。 |
+| SE-14 | TC-SEC-11 | 対象領域へのゼロ化・保持時間をソース／ELFでレビュー。 |
+| SE-15 | TC-SEC-12, TC-UI-09, TC-UI-16 | Hostの時刻境界、PoC。新Aで警告解除と再計時を測定。 |
+| SE-16 | TC-SEC-08, TC-SEC-13, TC-SEC-15 | Host再試行と故障注入、旧Aのロック／再起動。実機全域ACK未測定。 |
+| SE-17 | TC-SEC-10, TC-REL-06 | 旧A電源断後のUI、異常終了の保証限界を記載。実機リセット／WDT残件。 |
+| QA-01 | TC-REL-01, TC-MATH-01〜08 | GCC/Clang CTestのBigInt・符号化試験。方式正式採否はG0。 |
+| QA-02 | TC-BIP-05, TC-LEG-06, TC-POL-06 | Trezor/Monero/Polyseedの固定版と公開19例。 |
+| QA-03 | TC-MATH-02〜03, TC-UI-02〜12, TC-SEC-10 | Hostの入力・異常・タイマー境界、PoCと旧A。新A操作・リセット残件。 |
+| QA-04 | TC-REL-02 | 旧Aの3形式でTC-REL-02 PASS、新Aは表示の変更箇所を再確認。 |
+| QA-05 | TC-REL-03 | 固定SDK/Arm・独立ビルドのUF2比較。配布候補単位で再照合。 |
+| QA-06 | TC-REL-04〜06 | レビュー配布物・NOTICE・組立案内。正式ライセンス、第三者組立、G5/G6待ち。 |
+| QA-07 | TC-REL-07 | 全56行を維持し証拠・不足を記録。リリース版で最終判定。 |
+| QA-08 | TC-SEC-06, TC-UI-08〜10 | Host共通消去、故障注入。新Aで破棄・警告を測定。 |
+| QA-09 | TC-SEC-07〜08, TC-SEC-13, TC-SEC-15 | Hostの全域ゼロ・部分転送失敗。実機での転送／フレーム測定NOT RUN。 |
+| QA-10 | TC-SEC-03〜05, TC-HW-08, TC-REL-06 | AのELF・リンク・消去監査。Bの保護実測と正式配布物が未確定。 |
 
 **脅威IDへの対応：** `THREAT_MODEL.md`の`TM-01〜18`は、`T-TM-01〜10`と本書の`TC-SEC-* / TC-HW-* / TC-REL-* / TC-UI-*`で追跡する。将来の改訂時に各脅威と証拠の直接対応表を拡充する。
 
@@ -285,7 +299,7 @@ Evidence path / log hash / reviewer:
 Known limitations:
 ```
 
-- 公開入力とHost・製品の証拠は[参照試験記録](../tests/reference/README.md)、構成Aの実機観察は[統合版](../firmware/README.md#統合版の実機結果)と[PoC](../p1h/README.md#ownerの実機記録)、各コミットのCI結果は[PR #3](https://github.com/ukaiukai164-a11y/BOB39/pull/3)に記録する。
+- 公開入力とHost・製品の証拠は[参照試験記録](../tests/reference/README.md)、構成Aの実機観察は[統合版](../firmware/README.md#統合版の実機結果)と[PoC](../p1h/README.md#ownerの実機記録)、統合時点のCI結果は[PR #3](https://github.com/ukaiukai164-a11y/BOB39/pull/3)に記録する。
 - 公開テストのシードは**ダミーであり実資産用に使えない**ことを明記する。
 - スクリーンショット、UARTログ、メモリダンプ等は公開テスト値のみを用いて作成する。
 - テスト失敗は改修後に再実行し、再現条件と修正内容を残す。
@@ -311,7 +325,7 @@ Known limitations:
 |---|---|---|
 | TP-D-01 | 参照コミットと辞書ハッシュは固定済み。出目変換方式の正式採否と、承認済みの復元条件は[決定記録](DECISIONS.md)で追跡 | §3、§9 |
 | TP-D-02 | 300秒警告＋30秒で消去・任意の3ボタンの新規押下で再300秒に確定。警告の画面表示・デバウンス・誤操作耐性は実機検証 | TC-UI-09, TC-UI-16、TC-SEC-12 |
-| TP-D-03 | ボタン数・役割は3個（LEFT／RIGHT／ENTER）に決定。構成AのGPIO・25 msデバウンス・配置・折返しはP1-Hで確認した設定を使う。操作性の定量閾値は未決定 | TC-UI-02〜04, TC-UI-11〜12 |
+| TP-D-03 | ボタン数・役割は3個（LEFT／RIGHT／ENTER）に決定。構成AのGPIO・25 msデバウンス・配置・折返しはP1-Hで確認した設定を使う。操作性の定量閾値は[3形式の数値案](../firmware/README.md#操作給電を3回の計測にまとめる)をOwnerが事前判断 | TC-UI-02〜04, TC-UI-11〜12 |
 | TP-D-04 | 具体的なSRAM範囲、秘密オブジェクト、レジスタ・スタックの消去検証 | TC-SEC-01、04〜05、09 |
 | TP-D-05 | SSD1306のGDDRAM全域消去、I2C有限再試行、起動時ゲートは方針確定。最大3試行の転送をHostで検査。統合版の実機報告は未接続・再接続時の外部挙動まで | TC-SEC-07〜08、13、15 |
 | TP-D-06 | RP2350のリビジョン、OTP設定、Bの署名／BOOTSEL／更新／復旧手順 | TC-HW-01〜08 |
@@ -350,7 +364,4 @@ Known limitations:
 
 ---
 
-*本書はテスト計画であり、テスト結果ではない。初回公開判定には、実際のPASS記録と再現可能な証拠が必要である。*
-
-
-
+*本書は試験条件と現時点の証拠を対応づける。初回公開は対象版の実測と再現可能な証拠で判定する。*
