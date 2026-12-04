@@ -1,10 +1,10 @@
 # BOB39 — Development Roadmap（開発ロードマップ）
 
-**Status:** Draft v0.2（統合版の受入状況と公開までの残件）
+**Status:** Draft v0.5（構成Aの統合ゲートG3完了）
 
 **Last updated:** 2026-12-04
 
-**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.7 / `SYSTEM_REQUIREMENTS.md` v0.7 / `CRYPTO_SPEC.md` v0.4 / `THREAT_MODEL.md` v0.4 / `ARCHITECTURE.md` v0.6 / `TEST_PLAN.md` v0.7
+**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.8 / `SYSTEM_REQUIREMENTS.md` v0.8 / `CRYPTO_SPEC.md` v0.5 / `THREAT_MODEL.md` v0.4 / `ARCHITECTURE.md` v0.9 / `TEST_PLAN.md` v0.10
 
 ## 1. 目的と運用原則
 
@@ -13,7 +13,7 @@ BOB39を、**BIP-39英語24語・Monero Legacy英語25語・Monero Polyseed英�
 本書は**実装順序**を定義する。新たな機能要件の承認や、未検証のハードウェア保護設定の確定を意味しない。受入条件は `SYSTEM_REQUIREMENTS.md`、数学・規格互換性は `CRYPTO_SPEC.md`、試験と証拠は `TEST_PLAN.md` を正本とする。
 
 - **初期基板：** Raspberry Pi Pico 2 H（RP2350、非無線）とSSD1306系128×64 OLED、LEFT／RIGHT／ENTERの3ボタン。
-- **入力：** 102／99／60回の6進整数累積＋棄却サンプリングを基本候補とし、統合版で数学境界と参照実装の出力を照合した。
+- **入力：** 102／99／60回の6進整数累積＋棄却サンプリングを正式採用。統合版で数学境界と参照実装の出力を照合した。
 - **利用者操作：** 直前1出目のUNDO、Polyseed年月選択とUNDO（初期選択2026年12月）、二段階破棄確認、秘密保持中は最後の有効押下から300秒で警告・さらに30秒で自動消去。警告中の任意の3ボタンで解除し、同じ押下では別操作を行わない。
 - **セキュリティ：** 秘密情報は意図的に不揮発保存せず、終了・異常時にはSRAMとOLED GDDRAMを可能な範囲で明示的に消去。失敗時は新規生成を禁止する。
 - **保護構成：** Aで開発し、**Bは別試験基板で検証**。受入合格のBを初回公開推奨の第一候補とし、利用者は導入手順としてA/Bを選択できる。Bの有効化を先走って決めない。
@@ -59,9 +59,9 @@ BOB39を、**BIP-39英語24語・Monero Legacy英語25語・Monero Polyseed英�
 5. 模擬時刻または実機単調時計で300秒＋30秒の警告、任意3ボタンでの警告解除、最初の押下イベント消費を試す。
 6. GDDRAM全域へのゼロ転送と画面側表示バッファ消去、通信断の擬似試験、起動時消去ゲートの基本動作を確認する。
 
-**実績（G1完了）**　2026-12-03、現行PoCのH1〜H8すべてについてOwnerから合格報告を受領。項目別の記録と追試手順は[実機試験ガイド](../p1h/README.md)にある。統合版の実機一致は§10、操作性の定量測定はTC-UI-12で扱う。
+**実績（G1完了）**　2026-12-03、現行PoCのH1〜H8すべてについてOwnerから合格報告を受領。項目別の記録と追試手順は[実機試験ガイド](../p1h/README.md)にある。統合版の実機一致は§10、操作性と視認性はTC-UI-12で扱う。
 
-**出口条件（G1）：** TC-UIの基本操作とTC-SEC-07〜08/15の試作確認。構成Aの25 msデバウンスと表示設定は統合版へ引き継ぐ。操作時間・誤入力率等の定量受入はTC-UI-12で扱う。
+**出口条件（G1）：** TC-UIの基本操作とTC-SEC-07〜08/15の試作確認。構成Aの25 msデバウンスと表示設定は統合版へ引き継ぐ。TC-UI-12は正確に入力・訂正して全語を読めることを判定する。
 
 ## 5. P1-C：PC上のPortable C++ Core
 
@@ -109,7 +109,52 @@ BOB39を、**BIP-39英語24語・Monero Legacy英語25語・Monero Polyseed英�
 4. 自己ビルド後に利用者が自分の署名鍵で更新できる運用を試す。開発者の秘密鍵が配布物に含まれないことを確認する。
 5. A/Bの安全性・使いやすさ・可逆性・自己監査性を比較し、結果をADRと`THREAT_MODEL.md`へ戻す。
 
-**別基板での手順案**　Ownerが基板型番、パッケージ刻印、シリコン・ROM版を記録し、公式データシートの該当版とAppendix Cの適用表を照合する。PCN 28はGPIOパッドのE9とROM変更を含むステッピング差を掲載している。Pico 2 Hという製品名だけで版を推定しない。次に構成AでTC-HW-02の起動・更新・デバッグの観察を記録する。Bは別基板について、Ownerが試験鍵・更新・復旧条件と不可逆点を承認した後にTC-HW-03〜08を行う。記録には正規試験イメージ、改変イメージの拒否、更新後の復旧可否、残る物理リスクを含める。今回の到達点は資料確認と試験案。[RP2350 Datasheet](https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf) · [PCN 28](https://pip-assets.raspberrypi.com/categories/1263-pcn/documents/RP-008771-CC-2-RP235x%20A4%20stepping%20PCN.pdf)
+### 実機の識別とホストで実証した範囲（2026-12-04）
+
+RP2350 Datasheet Release 9（2026-11-19、f6dffdf503a8）のAppendix C（版）とD（エラッタ）、§5.10.2（packaged SRAM image）、§10のOTP／起動を参照。PCN 28を併用する。A2/A3/A4のCHIP_ID.REVISIONは2/3/3、ROMの公開版バイトは2/3/4。GPIO E9はA3で対策、A4も継承。E15はA3で修正、E24はA4で緩和、E25はA4で修正。E28の対象にA2〜A4のOTP頁62/63の特定ロック条件が含まれる。E30は該当するROM reboot呼出し条件、E29/E31はHazard3向け。検証対象はArm Cortex-M33。試験前に記録した版にエラッタを再照合し、A4でも侵襲的な物理攻撃への耐性を断定しない。[公式データシート](https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf) · [PCN 28](https://pip-assets.raspberrypi.com/categories/1263-pcn/documents/RP-008771-CC-2-RP235x%20A4%20stepping%20PCN.pdf) · [セキュリティ白書](https://pip-assets.raspberrypi.com/categories/1260-security/documents/RP-009377-WP-1-Understanding%20RP2350_s%20security%20features.pdf) · [メーカーの物理評価](https://www.raspberrypi.com/news/everything-is-better-with-lasers/) · [A4 Boot ROM](https://github.com/raspberrypi/pico-bootrom-rp2350/tree/c6cdb1711f32c3e34faaebd58618a6d096dbd52e)
+
+外部フラッシュから直接実行（XIP）すると、起動時の検証後にも命令・辞書を外部から読む。通常のcopy-to-RAMにもフラッシュ上の初期コードが残る。統合時点の `7949327` を固定SDK 2.3.1、picotool 2.3.1、Arm GNU 14.3.Rel1で別々にビルドした。COPY_TO_RAMではmainは0x20000110、リセットは0x1000015a。NO_FLASHのELFを**署名してから**フラッシュ格納用UF2にパッケージしたホスト試験では、ROM用LOAD_MAPが60,452バイトをSRAMへ指定し、ベクタ0x20000000、エントリ0x2000018b。コード・辞書・定数もSRAMに置ける。この値は当該コミットのもので、リリース候補ごとにサイズ・実行経路を調べ直す。[SDKのパッケージ処理](https://github.com/raspberrypi/pico-sdk/blob/079c6f39023649b154152db30f1d781e884879bc/tools/CMakeLists.txt) · [固定picotool](https://github.com/raspberrypi/picotool/tree/2041936441b48a3cc53ae3da9e805229fe8f4e18)
+
+公開済みSDKサンプル鍵を使ったホスト試験では、正常画像はhashとsignatureが両方verified、公開バナーの1ビット変更品は両方incorrect。両画像に格納された公開点も期待値と一致した。picotool infoはどちらも終了コード0なので、表示属性と公開鍵の一致まで確認する。ホストで下準備した画像は試験用であり、利用者の鍵を登録したBoot ROMの強制・更新・復旧は別基板で確認する。
+
+P3修正コミット `cf7ea64` でも同じ検査を再実行した。フラッシュ0x10000000からSRAM 0x20000000へ0xf528バイト、ベクタ0x20000000、エントリ0x2000018b、SP 0x20082000。この版のCOPY_TO_RAMでは先頭524バイトが実行可能なXIP領域に残った。実ベクタの先頭2語、期待する公開点、正常／LOAD_MAPが指定するデータ中央の1ビット変更時の両判定を[ホスト検証ツール](../tools/check-sram-image.py)で検査できる。Linux上で[P1-Hの取得手順](../p1h/README.md#ビルド環境)どおり固定サブモジュール（Mbed TLSを含む）を取得したSDK Git checkout、Arm、署名機能付き・USBなしpicotoolを使い、別ディレクトリで実行する。ツールはSDKに公刊されたサンプルだけを使用し、一時ファイルを終了時に除去する。
+
+```sh
+cmake -S firmware -B build-b-sram -G Ninja -DPICO_BOARD=pico2 -DPICO_NO_FLASH=1 \
+  -DCMAKE_BUILD_TYPE=Release -DPICO_SDK_PATH="$PICO_SDK_PATH" \
+  -DPICO_TOOLCHAIN_PATH="$PWD/build-tools/arm-gnu-toolchain-14.3.rel1-x86_64-arm-none-eabi" \
+  -Dpicotool_DIR="$PWD/build-tools/local/lib/cmake/picotool"
+cmake --build build-b-sram --target bob39
+python3 tools/check-sram-image.py "$PICO_SDK_PATH" build-tools/local/bin/picotool build-b-sram/bob39.elf
+```
+
+### TC-HW-01〜08の記録手順
+
+全項目の**実機判定はNOT RUN**。公開パターンしか使っていない非無線基板、確認した版のELF/UF2とそのSHA、電源、必要に応じUSB対応picotool 2.3.1・SWDプローブを使う。ビルド用picotoolはUSBサポートなし。Aでは公開識別・状態の読取りと既存の書込み／起動記録を使う。Bは専用基板を識別し、設定前の状態、予定する設定の全項目と不可逆点、信頼する公開鍵の指紋・所有者、故障・紛失時の回復可能性・失う基板をOwnerが確認してから実機検証へ進む。
+
+| TC-HW | 操作と対照 | 合格に必要な証拠 |
+|---|---|---|
+| 01 | 型番・刻印を記録。構成AのBOOTSELで公開ROM先頭の版領域のみを `picotool save -r 0x10 0x14 rom-id.bin`、`od -An -tu1 -j3 -N1 rom-id.bin` で確認。SWDのSYSINFO.CHIP_ID（0x40000000）上位4ビットと照合。 | 実測したSi/ROMの組、資料版、適用エラッタ。A3/A4はROMまで照合。 |
+| 02 | Aを電源OFFからBOOTSEL起動。USB対応picotoolで次の読取り専用の照会を使う。SWDの公開ROM版読取りと通常電源で既知Aが起動することを確認。 | ブート・デバッグ・更新で実際に利用可能な経路とROMの表示値。表示されなかった属性は不明。OTPやSRAMを一括取得する必要はない。 |
+| 03 | 同じPC・プローブでAの公開ROM版読取りを陽性対照とし、Bの各コアと設定したデバッグレベルで同じアクセスを確認後、Aで再確認。 | 予定した制限が実測と一致。通信不良とアクセス拒否を区別。 |
+| 04 | 空の試験セッションで承認した試験鍵・別鍵・未署名・1ビット変更の各識別可能画像を用意しBの通常電源投入を比較。 | 信頼鍵の正常画像だけが実行される。拒否、別スロットや既存正常画像へのフォールバックをそれぞれ記録。 |
+| 05 | BOOTSELのUSB MSC/PICOBOOT、UART起動、SWDを事前の許可表と比較。専用試験フラッシュで更新中断後、事前保管した正常署名画像への復旧を試す。 | 更新権限・復旧できる経路と閉じた経路、停電と鍵紛失の結果を記録。想定した復旧ができない場合はBを推奨しない。 |
+| 06 | 最終署名イメージのLOAD_MAP、ベクタ、エントリ、コード・辞書・定数のアドレスと全ブート経路を照合。専用基板でSRAM候補の正規版が動作し変更品が拒否されるか確認。 | 検証後に使用する外部データや起動stubを特定し、残余リスクを判断。外部データ・代替起動・実行中の物理侵襲は個別評価。 |
+| 07 | 利用者が自分でソースを再ビルドし、オフラインで管理する専用試験鍵で署名。公開鍵指紋と署名前の内容を照合し、バックアップからの正規更新と別鍵の拒否を確認。 | 鍵所有者、保管・復旧責任、交換・失効の可否、喪失時の更新可否、署名前の再現性。個別鍵の署名済みUF2は別の成果物。 |
+| 08 | A/Bの部品調達、同じビルドの再現、設定確認・監査の手間、費用、所有者による更新・復旧と残余リスクを01〜07の記録で比較。 | 利用者が選べる導入法と制限、採用・見送りのOwner決定をADR化。専用基板・プローブ・予備部品の費用と不可逆設定失敗時の交換を含む。 |
+
+02で状態を照会するときは、一意の識別値などを記録に含めず、必要な属性だけを残す。フィールドが返らない場合は結果を不明と記録する。
+
+```sh
+set -o pipefail
+picotool info -d | awk '/^[[:space:]]*(type|package|secure boot|debug enable|secure debug enable):/'
+```
+
+**Ownerが専用B基板ごとに決める設定案**　設定票に基板とROM版、鍵所有者・対象スロット・別経路で照合した公開指紋、自己ビルド元と正常復旧用イメージの版／SHA、更新対象領域・UF2 family、復旧経路、停電・鍵紛失時の影響、承認日を記録する。候補は利用者鍵を信頼し署名済みpackaged SRAMを実行、全SWDデバッグとUART・USB PICOBOOT起動を閉じ、物理BOOTSELのUSB MSCを正規署名UF2の再導入経路として残す。MSCがデータを受領したこととROMが起動を許したことを別々に観察する。古い正常署名イメージへの復旧を許すかはロールバック方針と共に承認する。
+
+照合する公式の項目は `CRIT1.SECURE_BOOT_ENABLE`、`DEBUG_DISABLE` と `SECURE_DEBUG_DISABLE` の範囲、`BOOTKEY0..3` の公開鍵指紋、`BOOT_FLAGS1.KEY_VALID/KEY_INVALID`、`BOOT_FLAGS0.DISABLE_BOOTSEL_UART_BOOT`・`DISABLE_BOOTSEL_USB_PICOBOOT_IFC`・`DISABLE_BOOTSEL_USB_MSD_IFC`。有効な鍵のない署名強制は起動不能、失効優先、構成によって更新・救済経路を永久に失う。上の方針は仮案で、これらの項目への書込み値、スロット、鍵の承認は未実施。現在は有効な利用者鍵を登録したBでの証拠はない。[固定SDKのフィールド定義](https://github.com/raspberrypi/pico-sdk/blob/079c6f39023649b154152db30f1d781e884879bc/src/rp2350/hardware_regs/include/hardware/regs/otp_data.h)
+
+利用者による自己更新の候補は、承認したソースと固定環境からNO_FLASHのELFを再生成し、所有者のオフライン署名環境で所有者の試験鍵のパスを `TEST_SIGNER_PEM` に設定し、`picotool seal --hash --sign input.elf signed.elf "$TEST_SIGNER_PEM"`、次に `picotool uf2 convert signed.elf update.uf2 -o 0x10000000 --family rp2350-arm-s --abs-block` で包む順序。ファイルの検証結果と公開指紋を照合し、独立した正常画像と公開検証記録を保管する。鍵を失えばその鍵で新しい更新を署名できない。許可した署名済みバックアップの再導入可否は残存経路とロールバック下限による。B専用基板の許可された更新先・復旧の試験を通るまでは導入手順案とする。公開サンプル鍵の指紋を信頼鍵として登録しない。
 
 **出口条件（G5）：** TC-HW-01〜08を記録し、推奨するBの手順または採用見送りの根拠を確定する。Bが未検証なら「安全なB構成」とは表示せず、初回公開方針を再検討する。
 
@@ -128,15 +173,17 @@ BOB39を、**BIP-39英語24語・Monero Legacy英語25語・Monero Polyseed英�
 
 ## 10. 初期バックログと現在の受入状況
 
-**PR #3のマージ対象**　3形式のシード生成、構成Aの統合、公開入力による実機照合、版付きの復元案内。最新CI・差分と下記の証拠をOwnerが確認してマージする。正式リリースの判定はG6で行う。
+**マージ済みの基準**　2026-12-04のPR #3で3形式の生成、構成A統合、公開入力の実機照合と版付きの復元案内を統合した。今回のP3候補は表示中の秘密コピーと配布検証を改善した。正式リリースの判定はG6で行う。
 
 | ゲート | 現在の証拠と後続作業 |
 |---|---|
-| G0・G2 | 参照コミット・辞書を固定し、算術3,501件と3形式の公開19例をHostで照合。TC-POL-06は新条件でPASS。固定Monero CLIの2例拒否を既知の制限として記録した。TC-MATH-08の方式比較はADRにあり、出目回数・剰余実装・Polyseed整数→19バイト写像の正式採否はG0で扱う。[決定記録](DECISIONS.md) · [参照・製品試験](../tests/reference/README.md) |
-| G1 | P1-HのH1〜H8はOwner報告でPASS。PoCの試験記録は§4。 |
-| G3 | TC-REL-02は3形式の全1・混合入力でPASS。混合入力の全ページと全6の棄却・再選択後0件を実機で確認。統合Host試験の結果もあり、TC-UI-12の操作時間・誤入力・UNDO回数と定量閾値など、全TC-UIの受入には残件がある。[構成A実機の記録](../firmware/README.md#統合版の実機結果) |
-| G4 | Hostの故障注入、最適化ARMの消去命令、開発用UF2の再現性を確認。実機はOLED未接続・押下・再接続と、単語表示中の電源断後の初期画面・新規0件を確認。給電条件、通信の実測、異常時の残留と保証限界の評価は後続。 |
-| G5・G6 | 構成BはOwnerが別基板と個別手順を承認してから評価する。正式公開にはライセンス・配布物、56要件に対する最終受入が残る。 |
+| G0 完了 | 独立した一様性証明・境界照合、固定参照と辞書、年月・フラグ・復元条件を確認し、OwnerがCD-01/02/03/06/07を正式採用。秘密管理の実測はG4で扱う。[決定記録](DECISIONS.md) |
+| G1 完了 | P1-HのH1〜H8はOwner実機報告でPASS。PoCの対象は§4。 |
+| G2 完了 | 算術3,501件・3形式の公開19例、固定辞書・上流の復号・境界。TC-MATH-08の比較と採用理由を記録しPASS。TC-POL-06は承認済み条件でPASS。固定Monero CLIの拒否2例を引き続き案内する。[参照・製品試験](../tests/reference/README.md) |
+| G3 完了 | 旧統合版の3形式の実機一致（TC-REL-02）、操作B・警告C、Hostの境界・故障注入・全形式の画素照合を確認。改善版ではOwnerがLegacy混合99回・25語の表示、可読性、UNDOからFINISH・初期状態までを確認し、全項目PASS。TC-UI-12の定性基準を含む出口条件を満たした。[G3の判定根拠](TEST_PLAN.md#43-構成a統合版の到達点) · [差分実機結果](../firmware/README.md#差分実機確認) |
+| G4 一部完了 | 旧統合版の給電Aは両電源でPASS。OLED未接続ロック・再接続・電源断後のUIも確認済み。Host故障注入、固定ARMの消去とUF2の再現性を検査。候補版の実通信、管理SRAM、異常リセット時の残留の測定が残る。[監査範囲](ARCHITECTURE.md#構成aの最適化済みイメージで確認した範囲) |
+| G5 未完了 | A/Bは利用者が選ぶ導入方式。Bのホスト側SRAM配置・署名検証は§8。別基板での強制・更新・復旧はNOT RUN。実機結果を基に採否を決める。 |
+| G6 未完了 | 本体MITと第三者ライセンスを配布。G4/G5、独立組立、公開版のバイナリ照合と[56要件の最終受入](TEST_PLAN.md#8-要件id--テストid対応表)が残る。 |
 
 以下は当初の作業順序。
 
@@ -160,7 +207,13 @@ BOB39を、**BIP-39英語24語・Monero Legacy英語25語・Monero Polyseed英�
 
 ## 12. 今後の判断事項と改訂記録
 
-**残る採否判断**　構成Aのピン・デバウンス・レイアウト・消去再試行回数はP1-Hの設定を継承した。TC-UI-12の定量閾値、秘密残留の評価、構成Bの保護・更新・復旧方法とプロジェクトライセンスはOwner判断。
+**残る判断**　G4では構成Aの実通信・物理残留を測定する。Ownerは構成Bの保護・更新・復旧を専用基板で確認した後に採否を決める。初回公開はG6で判定する。
+
+**v0.5（2026-12-04）**　表示改善版のOwner差分実機報告を受けG3を完了。
+
+**v0.4（2026-12-04）**　G0・G2完了と旧統合版の実績、表示差分の実機確認を記録。
+
+**v0.3（2026-12-04）**　構成Aの品質検証・構成Bと初回公開の準備を記録。
 
 **v0.2（2026-12-04）**　PR #3の到達点とG0〜G6の残件を記録。
 

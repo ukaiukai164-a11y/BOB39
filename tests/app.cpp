@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdio>
 #include <cstring>
 #include <fstream>
 #include <sstream>
@@ -24,7 +25,13 @@ public:
         if (address != 0x3c || disconnected) return false;
         if (data[0] == 0x40) {
             CHECK(size == 129 && page_ >= 0 && page_ <= last_);
-            if (fail_next_page) { fail_next_page = false; return false; }
+            if (fail_word_row && page_ == 3) {
+                // A failed write has already changed the number on the two-word page.
+                CHECK(!std::equal(data + 1, data + 14, pixels.begin() + page_ * 128));
+                std::copy_n(data + 1, 13, pixels.begin() + page_ * 128);
+                fail_word_row = false;
+                return false;
+            }
             std::copy_n(data + 1, 128, pixels.begin() + page_++ * 128);
         } else {
             CHECK(data[0] == 0);
@@ -43,7 +50,7 @@ public:
     }
     std::array<std::uint8_t, 1024> pixels{};
     unsigned resets{}, clears{};
-    bool disconnected{}, fail_next_page{};
+    bool disconnected{}, fail_word_row{};
 private:
     int page_{}, last_{};
 };
@@ -74,6 +81,7 @@ struct Device {
         else if (controller.screen() == Screen::RollDice) {
             tick(0, last_press + 999);
             CHECK(controller.screen() == Screen::RollDice);
+            check_source_erased();
             tick(0, last_press + 1000);
         }
     }
@@ -110,6 +118,13 @@ struct Device {
     void compare_row(const Frame& expected, int row) const {
         CHECK(std::memcmp(&panel.pixels[row*128], expected.page(row).data + 1, 128) == 0);
     }
+    void check_source_erased() const {
+        for (int row = 0; row < Frame::pages; ++row) {
+            const auto& data = oled.frame.page(row).data;
+            CHECK(data[0] == 0x40);
+            CHECK(std::all_of(data + 1, data + 1 + Frame::width, [](auto b) { return b == 0; }));
+        }
+    }
 };
 
 using Run = Device<Controller>;
@@ -124,6 +139,17 @@ const char* public_word(int format, int position) {
     return position >= 11 && position <= 14 ? "ability" : "abandon";
 }
 
+void word_chrome(Frame& frame, int format) {
+    constexpr const char* names[]{"BIP-39", "MONERO LEGACY", "MONERO POLYSEED"};
+    constexpr unsigned totals[]{24, 25, 16};
+    frame.clear();
+    frame.line(0).text(names[format]);
+    frame.line(1).number(totals[format]).text(" WORDS");
+    frame.horizontal_rule(17);
+    frame.horizontal_rule(54);
+    frame.line(7).text("L/R PAGE OR FINISH");
+}
+
 void generate_and_read(int format) {
     constexpr int lengths[]{24, 25, 16};
     constexpr unsigned counts[]{102, 99, 60};
@@ -134,6 +160,7 @@ void generate_and_read(int format) {
     CHECK(r.controller.screen() == Screen::Dice && r.controller.count() == 0);
     r.right(); r.right(); r.enter(); // a 2, then undo it
     CHECK(r.controller.count() == 1 && r.controller.last() == 2);
+    r.check_source_erased();
     r.left(4); r.enter(); r.enter();
     CHECK(r.controller.count() == 0 && !r.controller.can_undo());
     r.right(3); // face 1
@@ -143,11 +170,12 @@ void generate_and_read(int format) {
     CHECK(r.controller.screen() == Screen::Words && r.controller.count() == 0);
     for (int first = 1; first <= lengths[format]; first += 2) {
         Frame expected;
-        expected.clear();
-        expected.line(2).number(first).text(". ").text(public_word(format, first));
+        word_chrome(expected, format);
+        expected.line(3).number(first).text(". ").text(public_word(format, first));
         if (first < lengths[format])
-            expected.line(4).number(first + 1).text(". ").text(public_word(format, first + 1));
-        for (int row = 2; row <= 6; ++row) r.compare_row(expected, row);
+            expected.line(5).number(first + 1).text(". ").text(public_word(format, first + 1));
+        for (int row = 0; row < 8; ++row) r.compare_row(expected, row);
+        r.check_source_erased();
         r.right();
     }
     r.left(); r.right(); r.enter();
@@ -184,7 +212,7 @@ void input_faces(Run& r, const std::string& faces) {
 // Exercise the real input/SSD1306 loop against the independently generated
 // fixtures. Read one full mixed-face vector per format, including a
 // nondefault Polyseed creation month.
-void mixed_vectors(const char* path) {
+void mixed_vectors(const char* path, bool preview) {
     std::ifstream file(path);
     CHECK(file);
     std::string line;
@@ -214,13 +242,29 @@ void mixed_vectors(const char* path) {
         }
         for (int first = 1; first <= total; first += 2) {
             Frame expected;
-            expected.clear();
+            word_chrome(expected, format);
             for (int i = 0; i < 2 && first + i <= total; ++i) {
                 std::string word;
                 CHECK(row >> word);
-                expected.line(2 + 2*i).number(first + i).text(". ").text(word.c_str());
+                expected.line(3 + 2*i).number(first + i).text(". ").text(word.c_str());
             }
-            for (int page = 2; page <= 6; ++page) r.compare_row(expected, page);
+            for (int page = 0; page < 8; ++page) r.compare_row(expected, page);
+            if (preview && id == "poly-upstream-en1" && first == 15) {
+                // Export just this checked public page from the simulated panel.
+                Frame public_page;
+                word_chrome(public_page, 2);
+                public_page.line(3).text("15. airport");
+                public_page.line(5).text("16. language");
+                for (int page = 0; page < 8; ++page) r.compare_row(public_page, page);
+                std::puts("P1\n128 64");
+                for (int y = 0; y < 64; ++y) {
+                    for (int x = 0; x < 128; ++x) {
+                        const auto data = r.panel.pixels[(y / 8) * 128 + x];
+                        std::putchar(data & (1u << (y % 8)) ? '0' : '1'); // PBM uses 0 for white
+                        std::putchar(x == 127 ? '\n' : ' ');
+                    }
+                }
+            }
             r.right();
         }
         found |= 1u << format;
@@ -235,8 +279,8 @@ void longest_word() {
     input_faces(r, std::string(94, '1') + "22114");
     Frame expected;
     expected.clear();
-    expected.line(2).text("1. verification");
-    r.compare_row(expected, 2);
+    expected.line(3).text("1. verification");
+    r.compare_row(expected, 3);
 }
 
 // A Host-only provider returns the error outcome at SHOW. This exercises
@@ -326,7 +370,7 @@ void timeout_and_bus_fault() {
         r.boot(); r.choose_format(0);
         r.rolls(102); r.enter();
         CHECK(r.controller.screen() == Screen::Words);
-        r.panel.fail_next_page = true;
+        r.panel.fail_word_row = true;
         r.panel.disconnected = persistent;
         r.right(); // transfer partial or missing
         CHECK(r.controller.disposal() == Disposal::Fault);
@@ -334,14 +378,11 @@ void timeout_and_bus_fault() {
         CHECK(r.controller.count() == 0 && !r.controller.can_undo());
         if (persistent) {
             CHECK(r.panel.resets == 4 && !r.oled.ready());
-            for (int row = 0; row < Frame::pages; ++row) {
-                const auto* bytes = r.oled.frame.page(row).data + 1;
-                CHECK(std::all_of(bytes, bytes + 128, [](auto b) { return b == 0; }));
-            }
+            r.check_source_erased();
             r.panel.disconnected = false;
             r.enter();
             CHECK(r.controller.screen() == Screen::Locked);
-        } else CHECK(r.panel.clears == 2 && r.oled.ready());
+        } else CHECK(!r.panel.fail_word_row && r.panel.clears == 2 && r.oled.ready());
     }
 }
 
@@ -353,10 +394,7 @@ void emergency_stop() {
         r.controller.emergency_stop(r.oled);
         CHECK(r.controller.screen() == Screen::Locked && r.controller.count() == 0);
         CHECK(r.oled.ready() == !disconnected && r.panel.clears == (disconnected ? 1u : 2u));
-        for (int row = 0; row < Frame::pages; ++row) {
-            const auto* bytes = r.oled.frame.page(row).data + 1;
-            CHECK(std::all_of(bytes, bytes + 128, [](auto b) { return b == 0; }));
-        }
+        r.check_source_erased();
     }
 }
 
@@ -372,6 +410,16 @@ void font_and_lengths() {
         std::copy_n(frame.page(0).data + 1, 5, glyphs[i].begin());
         CHECK(std::any_of(glyphs[i].begin(), glyphs[i].end(), [](auto b) { return b != 0; }));
         CHECK(std::find(glyphs.begin(), glyphs.begin() + i, glyphs[i]) == glyphs.begin() + i);
+    }
+    // Read the bottom scanline independently of glyph_at. Exactly the five
+    // lowercase descenders extend below the baseline. Check the tail strokes as well as whole-glyph uniqueness.
+    for (size_t i = 0; i < glyphs.size(); ++i) {
+        unsigned tail = 0;
+        for (auto column : glyphs[i]) tail = (tail << 1) | (column >> 7);
+        const char c = alphabet[i];
+        const unsigned expected = c == 'g' || c == 'y' ? 14 : c == 'j' ? 12 :
+                                  c == 'p' ? 16 : c == 'q' ? 1 : 0;
+        CHECK(tail == expected);
     }
     for (auto format : {bob39::Format::Bip39, bob39::Format::Legacy, bob39::Format::Polyseed}) {
         size_t maximum = 0;
@@ -389,8 +437,9 @@ void font_and_lengths() {
 }
 }
 int main(int argc, char** argv) {
-    CHECK(argc == 2);
-    mixed_vectors(argv[1]);
+    const bool preview = argc == 3 && std::strcmp(argv[2], "--public-preview") == 0;
+    CHECK(argc == 2 || preview);
+    mixed_vectors(argv[1], preview);
     longest_word();
     processing_error();
     for (int format = 0; format < 3; ++format) {

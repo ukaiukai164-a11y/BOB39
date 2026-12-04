@@ -314,7 +314,9 @@ void transfer_windows() {
         CHECK(bus.first == first && bus.last == last);
         const unsigned pages = last-first+1;
         CHECK(bus.writes == 1+pages && bus.wire_bytes == 8+pages*130);
-        bus.matches(oled.frame); // row 3 marker, static header/footer and hints are still current
+        Frame expected;
+        r.session.draw(expected);
+        bus.matches(expected); // marker, static header/footer and hints remain on the panel
     };
     draw(Action::Select,10,0,7); // H6 opens on face 1
     draw(Action::Previous,100,3,6);
@@ -323,9 +325,9 @@ void transfer_windows() {
     draw(Action::Select,300,0,7); // insufficient, sets row 6 hint
     Frame blank;
     blank.clear();
-    CHECK(std::memcmp(blank.page(6).data,oled.frame.page(6).data,129) != 0);
+    CHECK(std::memcmp(blank.page(6).data + 1,bus.ram[6],128) != 0);
     draw(Action::Next,400,3,6); // hint must disappear as movement starts
-    same_row(blank,oled.frame,6);
+    CHECK(std::memcmp(blank.page(6).data + 1,bus.ram[6],128) == 0);
     draw(Action::None,490,3,4);
     draw(Action::None,580,3,6); // face 1
     draw(Action::Select,600,0,7);

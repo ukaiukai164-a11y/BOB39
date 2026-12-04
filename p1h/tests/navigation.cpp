@@ -88,27 +88,43 @@ void display_words(int format, int count, int total_words) {
         const WordPage content = word_page(type, page);
         CHECK(content.first == expected_first);
         CHECK(content.size == 1 || content.size == 2);
-        Frame actual, expected;
+        Frame actual, lettering, chrome;
         r.session.draw(actual);
-        expected.clear();
-        // Build the expected visible strings independently from the layout routine.
-        int row = 2;
+        lettering.clear();
+        chrome.clear();
+        chrome.line(0).text(format_name(type));
+        chrome.line(1).number(total_words).text(" DUMMY WORDS");
+        chrome.line(7).text("L/R PAGE OR FINISH");
+        // Lay out text on aligned pages, then place each pixel independently
+        // on the panel. This also checks words that cross SSD1306 page bytes.
+        int row = 0;
+        bool wraps = false;
         for (int item = 0; item < content.size; ++item) {
             const int index = expected_first + item;
             const char* word = dummy_word(index);
             const int number = index + 1;
             const int room = number < 10 ? 18 : 17;
-            expected.line(row++).number(number).text(". ").text(word, room);
+            lettering.line(row++).number(number).text(". ").text(word, room);
             size_t used = room;
             while (used < std::strlen(word)) {
-                CHECK(row <= 6);
-                expected.line(row++).text(number < 10 ? "   " : "    ").text(word+used, room);
+                wraps = true;
+                CHECK(row < 4);
+                lettering.line(row++).text(number < 10 ? "   " : "    ").text(word+used, room);
                 used += room;
             }
             ++row;
         }
-        for (int line = 2; line <= 6; ++line)
-            CHECK(std::memcmp(actual.page(line).data,expected.page(line).data,129) == 0);
+        const int start_y = wraps ? 20 : 24;
+        for (int y = 0; y < 64; ++y) {
+            for (int x = 0; x < 128; ++x) {
+                const unsigned bit = 1u << (y % 8);
+                bool lit = (chrome.page(y/8).data[1+x] & bit) || y == 17 || y == 54;
+                const int dy = y - start_y;
+                if (dy >= 0 && dy < 32)
+                    lit |= (lettering.page(dy/8).data[1+x] >> (dy % 8)) & 1;
+                CHECK(lit == ((actual.page(y/8).data[1+x] & bit) != 0));
+            }
+        }
         if (page == 1) {
             CHECK(content.size == 2 && content.first == 2);
             CHECK(std::strcmp(dummy_word(2), "MOCK-INTERCONTINENTAL") == 0);

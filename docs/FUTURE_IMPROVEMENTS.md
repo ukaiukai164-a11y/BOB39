@@ -4,7 +4,7 @@
 
 **Last updated:** 2026-12-04
 
-**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.7 / `SYSTEM_REQUIREMENTS.md` v0.7
+**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.8 / `SYSTEM_REQUIREMENTS.md` v0.8
 
 ## 1. 目的
 

@@ -112,7 +112,7 @@ GDDRAMは128列×8ページ。Hostではアドレス範囲と1024バイトのゼ
 1. `H8 DEMO` からENTERで形式を選ぶ。まずPolyseedを選ぶと60回で全フローを試せる。年→月→確認を通り、公開ダミー出目2を左右で選んでENTER。ROLL DICEで1/60かつ直近2を確認し、自動で出目画面へ戻るまで待つ。
 2. UNDOで0/60に戻す。カーソルはUNDOにあるため、左右で1〜6の出目に戻してからENTERで確定する。各回でROLL DICEの終了を待ち、すべて離してから新規押下する。終了前の連打で件数が増えたらFAIL。以降は同じ公開出目を使ってよい。60件に達した後も1秒待ち、着地したSHOWを新しいENTERで開く。
 3. 16語の番号と全文を前後に閲覧し、FINISHを選ぶ。確認1のYES後、確認2のNOで元の閲覧操作に戻れる。再度FINISHを選び、二段階ともYESで `SESSION CLEARED` と初期画面を確認する。次のセッションは件数0から始まり、前の語句に戻れないことを確認する。
-4. BIP-39は102回・24語、Legacyは99回・25語で同じ経路を試せる。3形式ごとに操作数、所要時間、誤入力、UNDO回数、長語の可読性を記録する。TC-UI-12の定量判定には、事前にOwnerと合意した閾値を用いる。閾値が未合意の場合は測定値のみを残す。ここで表示するのは全形式とも固定の試験語。G1の実機結果は前表に記載した。
+4. BIP-39は102回・24語、Legacyは99回・25語で同じ経路を試せる。3形式の長語の可読性と訂正操作を確認する。操作時間・操作数・UNDO回数を測れた場合は参考値として記録する。TC-UI-12の承認済み定性条件と統合版の差分確認は[構成Aの手順](../firmware/README.md#差分実機確認)を参照。ここで表示するのは全形式とも固定の試験語。G1の実機結果は前表に記載した。
 
 ### G1の対象と追試時の観察項目
 
@@ -193,7 +193,8 @@ cmake -S p1h/firmware -B build-pico -G Ninja -DPICO_BOARD=pico2 \
 cmake --build build-pico --parallel 4
 mkdir -p out/p1h
 cp build-pico/h[1-8]_*.uf2 out/p1h/
-cp p1h/PICO-SDK-LICENSE.txt out/p1h/
+cp LICENSE p1h/PICO-SDK-LICENSE.txt out/p1h/
+cp build-tools/arm-gnu-toolchain-14.3.rel1-x86_64-arm-none-eabi/license.txt out/p1h/arm-toolchain.txt
 (cd out/p1h && sha256sum h[1-8]_*.uf2 > SHA256SUMS && sha256sum -c SHA256SUMS)
 ```
 

@@ -17,6 +17,7 @@ struct UiTiming {
 
 struct PageRange { int first{0}; int last{Frame::pages - 1}; };
 
+constexpr int word_area_rows = 4;
 struct WordPage { int first; int size; };
 const char* format_name(Format format);
 int words_total(Format format);

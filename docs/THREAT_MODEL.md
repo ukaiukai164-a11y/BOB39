@@ -4,7 +4,7 @@
 
 **Last updated:** 2026-12-04
 
-**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.7 / `SYSTEM_REQUIREMENTS.md` v0.7 / `FUTURE_IMPROVEMENTS.md` v0.4
+**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.8 / `SYSTEM_REQUIREMENTS.md` v0.8 / `FUTURE_IMPROVEMENTS.md` v0.4
 
 ## 1. 目的と評価方法
 
@@ -129,6 +129,8 @@ Polyseedの作成時期などのメタデータ自体は乱数源ではないが
 - 秘密保持中は最後のチャタリング除去済み新規ボタン押下から300秒で警告し、30秒間新規押下がなければ自動消去する。警告中のLEFT／RIGHT／ENTERのどれでも解除し、その押下から300秒を再計測する。押下イベントは警告解除だけに使用する。
 - 消去失敗時は正常終了したと誤表示しない。表示器は書込後に完全消去を読み戻して証明できない場合がある。
 - 突然の電源断では消去関数の実行を保証できないため、再起動時に安全な作業用SRAMの初期化を行い、実際の効果を検証する。
+
+構成Aの固定ELFで調べた通常復帰の描画・コーデック消去、CPU例外と電源断の保証限界は[メモリ所有権と実測範囲](ARCHITECTURE.md#構成aの最適化済みイメージで確認した範囲)に、外部フラッシュ実行とROMによるSRAMロードの違い、ステッピング別の残余リスクは[構成Bの検証手順](ROADMAP.md#8-p4構成bの試験専用基板での検証)に示す。
 
 ### 7.3 検証の独立性
 

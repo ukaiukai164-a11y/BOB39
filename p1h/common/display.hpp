@@ -19,18 +19,20 @@ public:
     void text_at(int page, int x, const char* text);
     // One-line choice with a filled pointer on the page above (1..20 glyphs).
     void selected_label(int page, int center, const char* text);
+    void horizontal_rule(int y);
     class Line {
     public:
-        Line(Frame& frame, int page) : frame_(frame), page_(page) {}
+        Line(Frame& frame, int y) : frame_(frame), y_(y) {}
         Line& text(const char* string, size_t limit = columns);
         Line& number(unsigned value);
     private:
         Frame& frame_;
-        int page_, col_{};
+        int y_, col_{};
     };
-    Line line(int page) { return Line(*this, page); }
+    Line line_at_y(int y) { return Line(*this, y); }
+    Line line(int page) { return line_at_y(page * 8); }
 private:
-    void glyph_at(int page, int x, char c);
+    void glyph_at(int y, int x, char c);
     Page pages_[pages]{};
 };
 

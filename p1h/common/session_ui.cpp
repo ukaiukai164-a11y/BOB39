@@ -20,8 +20,8 @@ int SessionUi::page_size(int first) const {
         const int width = word_line_capacity(index + 1);
         return (static_cast<int>(std::strlen(word_at(index))) + width - 1) / width;
     };
-    // Rows 2 through 6, including a blank separator between words.
-    return height(first) + 1 + height(first + 1) <= 5 ? 2 : 1;
+    // Reserve one blank line between words.
+    return height(first) + 1 + height(first + 1) <= word_area_rows ? 2 : 1;
 }
 WordPage SessionUi::page(int number) const {
     const int total = words_total(format_);
@@ -252,7 +252,14 @@ bool refresh_display(SessionUi& session, Oled& display) {
     }
     session.draw(display.frame);
     const auto pages = gate ? PageRange{} : session.changed_pages();
-    if (display.present(pages.first, pages.last)) return gate || session.rearm_after_draw();
+    if (display.present(pages.first, pages.last)) {
+        // The synchronous transfer no longer uses the source. Even a partial
+        // refresh starts by redrawing the whole frame on the next call.
+        const auto screen = session.screen();
+        if (screen == Screen::Dice || screen == Screen::RollDice || screen == Screen::Words)
+            display.frame.clear();
+        return gate || session.rearm_after_draw();
+    }
 
     // Drop the old session before any bus recovery. Attempt one public start
     // screen after a successful wipe. A fault unique to nonzero pixel data

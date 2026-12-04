@@ -22,7 +22,7 @@ void Frame::pattern(uint8_t value) {
 
 namespace {
 // Original 5x7 uppercase glyphs, expressed as five-bit scanlines.
-using Glyph = uint8_t[7];
+using Glyph = uint8_t[8];
 constexpr Glyph letters[] = {
     {14,17,17,31,17,17,17}, {30,17,17,30,17,17,30}, {14,17,16,16,16,17,14},
     {30,17,17,17,17,17,30}, {31,16,16,30,16,16,31}, {31,16,16,30,16,16,16},
@@ -38,13 +38,13 @@ constexpr Glyph letters[] = {
 constexpr Glyph lowercase[] = {
     {0,0,14,1,15,17,15},  {16,16,30,17,17,17,30}, {0,0,15,16,16,16,15},
     {1,1,15,17,17,17,15}, {0,0,14,17,31,16,14},   {6,8,8,28,8,8,8},
-    {0,0,15,17,15,1,14},  {16,16,30,17,17,17,17}, {4,0,12,4,4,4,14},
-    {2,0,6,2,2,18,12},    {16,16,18,20,24,20,18}, {12,4,4,4,4,4,14},
+    {0,0,15,17,17,15,1,14},  {16,16,30,17,17,17,17}, {4,0,12,4,4,4,14},
+    {2,0,6,2,2,2,18,12},    {16,16,18,20,24,20,18}, {12,4,4,4,4,4,14},
     {0,0,26,21,21,17,17}, {0,0,30,17,17,17,17},   {0,0,14,17,17,17,14},
-    {0,0,30,17,30,16,16}, {0,0,15,17,15,1,1},     {0,0,22,25,16,16,16},
+    {0,0,30,17,17,30,16,16}, {0,0,15,17,17,15,1,1},     {0,0,22,25,16,16,16},
     {0,0,15,16,14,1,30},  {8,8,28,8,8,8,6},       {0,0,17,17,17,19,13},
     {0,0,17,17,17,10,4},  {0,0,17,17,21,21,10},   {0,0,17,10,4,10,17},
-    {0,0,17,17,15,1,14},  {0,0,31,2,4,8,31}
+    {0,0,17,17,17,15,1,14},  {0,0,31,2,4,8,31}
 };
 constexpr Glyph digits[] = {
     {14,17,19,21,25,17,14}, {4,12,4,4,4,4,14}, {14,17,1,2,4,8,31},
@@ -71,22 +71,39 @@ const Glyph& glyph(char c) {
 }
 }
 
-void Frame::glyph_at(int page, int x, char c) {
-    if (page < 0 || page >= pages) return;
+void Frame::horizontal_rule(int y) {
+    if (y < 0 || y >= pages * 8) return;
+    for (int x = 1; x <= width; ++x)
+        pages_[y / 8].data[x] |= static_cast<uint8_t>(1u << (y % 8));
+}
+
+void Frame::glyph_at(int y, int x, char c) {
+    if (y < 0 || y > (pages - 1) * 8) return;
+    const int page = y / 8;
+    const unsigned shift = y % 8;
     const auto& rows = glyph(c);
     for (int dx = 0; dx < 5; ++dx) {
         const int col = x + dx;
         if (col < 0 || col >= width) continue;
         uint8_t pixels = 0;
-        for (int y = 0; y < 7; ++y)
-            if (rows[y] & (16 >> dx)) pixels |= 1u << y;
-        pages_[page].data[1 + col] = pixels;
+        for (int row = 0; row < 8; ++row)
+            if (rows[row] & (16 >> dx)) pixels |= 1u << row;
+        auto& top = pages_[page].data[1 + col];
+        if (shift == 0) {
+            top = pixels;
+        } else {
+            // Preserve pixels outside this cell on both SSD1306 pages.
+            const unsigned low_mask = (1u << shift) - 1;
+            top = static_cast<uint8_t>((top & low_mask) | (pixels << shift));
+            auto& bottom = pages_[page + 1].data[1 + col];
+            bottom = static_cast<uint8_t>((bottom & ~low_mask) | (pixels >> (8 - shift)));
+        }
     }
 }
 
 void Frame::text_at(int page, int x, const char* text) {
     while (*text && x < width) {
-        glyph_at(page, x, *text++);
+        glyph_at(page * 8, x, *text++);
         x += glyph_pitch;
     }
 }
@@ -117,7 +134,7 @@ void Frame::selected_label(int page, int center, const char* text) {
 
 Frame::Line& Frame::Line::text(const char* string, size_t limit) {
     while (limit && *string && col_ < columns) {
-        frame_.glyph_at(page_, col_++ * glyph_pitch, *string++);
+        frame_.glyph_at(y_, col_++ * glyph_pitch, *string++);
         --limit;
     }
     return *this;

@@ -20,3 +20,13 @@ The BIP-39 authors' MIT license is reproduced in the [Polyseed NOTICE](polyseed-
 The upstream Polyseed files carry an [Apache 2.0 license](polyseed-LICENSE.txt).
 Public BIP-39 test vectors are distributed under the
 [python-mnemonic MIT license](python-mnemonic-LICENSE.txt).
+
+## BOB39のライセンスと再配布
+
+OwnerはPR #4でBOB39独自のソースコード・文書にMITを採用した。著作権表示は、2026年からのGit履歴に基づくプロジェクトの寄稿者の総称「BOB39 contributors」とした。BOB39の著作権・許諾表示と以下の第三者の原表示を、それぞれの対象と共に再配布する。[本体のMIT License](../../LICENSE) · [決定記録](../../docs/DECISIONS.md)
+
+組込み範囲を分けて点検する。製品は上表の辞書、BOB39の固定長コーデック、SDKの起動・GPIO・I²C・時間処理、Armランタイムを使用する。BIP-39/Polyseedの英語配列は同一で1部を共有する。Monero CoreやFeather全体を製品にはリンクしない。Trezorの例、Moneroの公開入力、Polyseedの試験値はHost検証資料に由来する。公開ソースの再配布にはこれらの原ライセンスも添える。[参照ベクトルと原典](../../tests/reference/README.md) · [Moneroの試験入力のライセンス](../../tests/reference/monero-LICENSE.txt)
+
+Pico SDKのBSD-3-Clause表示、各辞書の通知とApache-2.0本文・NOTICEをバイナリに同梱する。Arm GNU 14.3.Rel1のリンクマップにはlibgccの算術補助とnewlibのメモリ・文字列処理が含まれる。GCC Runtime Library Exceptionの適用条件とnewlibの各原通知をツールチェーン付属のライセンス集で確認する。picotoolはHost上の変換ツール。参照ウォレット、SDK・ツールチェーン一式をミラー配布する場合は、その配布範囲で別途確認する。[SDKの通知](../../p1h/PICO-SDK-LICENSE.txt) · [newlibの原通知](https://sourceware.org/newlib/COPYING.NEWLIB)
+
+構成Aのレビュー配布物では、トップレベルの `LICENSE` がBOB39独自部分のMIT本文、`licenses/` がMonero・BIP-39・Polyseed・Trezor・SDK・picotool・Armツールチェーンの原通知を含む。両方を `SHA256SUMS` で検証できる。[配布物を生成するスクリプト](../../tools/build-review.sh)

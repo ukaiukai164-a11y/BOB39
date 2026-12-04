@@ -5,13 +5,14 @@
 
 namespace p1h {
 namespace {
-int draw_word(Frame& frame, int row, int number, const char* word) {
+int draw_word(Frame& frame, int y, int number, const char* word) {
     const int capacity = word_line_capacity(number);
     const char* indent = number < 10 ? "   " : "    ";
     size_t remaining = std::strlen(word);
     bool first_line = true;
     while (remaining) {
-        auto line = frame.line(row++);
+        auto line = frame.line_at_y(y);
+        y += 8;
         if (first_line) line.number(number).text(". ");
         else line.text(indent);
         const size_t take = remaining > static_cast<size_t>(capacity) ? capacity : remaining;
@@ -20,7 +21,7 @@ int draw_word(Frame& frame, int row, int number, const char* word) {
         word += take;
         first_line = false;
     }
-    return row;
+    return y;
 }
 
 const char* label(Screen screen, int index, char (&digits)[6]) {
@@ -160,10 +161,19 @@ void SessionUi::draw(Frame& f) const {
             f.selected_label(4, Frame::width / 2, "FINISH");
             f.line(6).text("ENTER TO CONFIRM");
         } else {
-            int row = 2;
+            f.horizontal_rule(17);
+            f.horizontal_rule(54);
+            // Ordinary words start on OLED page 3. A wrapped page may need
+            // four text rows; y=20..51 leaves the borders and footer clear.
+            int y = 24;
             for (int i = 0; i < page.size; ++i) {
                 const int index = page.first + i;
-                row = draw_word(f, row, index+1, word_at(index)) + 1;
+                if (std::strlen(word_at(index)) > static_cast<size_t>(word_line_capacity(index + 1)))
+                    y = 20;
+            }
+            for (int i = 0; i < page.size; ++i) {
+                const int index = page.first + i;
+                y = draw_word(f, y, index+1, word_at(index)) + 8;
             }
         }
         f.line(7).text("L/R PAGE OR FINISH");
