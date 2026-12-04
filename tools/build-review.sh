@@ -27,24 +27,26 @@ work=$(mktemp -d -- "$(dirname -- "$dest")/.bob39-review.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 bundle=$work/package
 mkdir -p "$work/sdk" "$work/picotool" "$bundle/licenses" "$bundle/inspection"
-git -C "$sdk_repo" archive "$sdk" | tar -x -C "$work/sdk"
-git -C "$picotool_repo" archive "$converter" | tar -x -C "$work/picotool"
+bash "$repo/tools/archive-commit.sh" "$sdk_repo" "$sdk" | tar -x -C "$work/sdk"
+bash "$repo/tools/archive-commit.sh" "$picotool_repo" "$converter" | tar -x -C "$work/picotool"
 tar -xJf "$archive" -C "$work"
-git -C "$repo" archive --format=tar.gz --prefix=bob39/ --output="$bundle/source.tar.gz" "$commit"
+bash "$repo/tools/archive-commit.sh" "$repo" --format=tar.gz --prefix=bob39/ --output="$bundle/source.tar.gz" "$commit"
 
-cmake -S "$work/picotool" -B "$work/converter" -G Ninja -DPICOTOOL_NO_LIBUSB=1 \
+# Ambient CC/CXX, flags and SDK platform overrides would change the build.
+build_env=(env -i "PATH=$PATH" LC_ALL=C "GIT_CEILING_DIRECTORIES=$work")
+"${build_env[@]}" cmake -S "$work/picotool" -B "$work/converter" -G Ninja -DPICOTOOL_NO_LIBUSB=1 \
     -DPICO_SDK_PATH="$work/sdk" -DCMAKE_INSTALL_PREFIX="$work/local"
-cmake --build "$work/converter" --parallel 3
-cmake --install "$work/converter"
+"${build_env[@]}" cmake --build "$work/converter" --parallel 3
+"${build_env[@]}" cmake --install "$work/converter"
 
 for attempt in first second; do
     build=$work/$attempt/build
     mkdir "$work/$attempt"
     tar -xzf "$bundle/source.tar.gz" -C "$work/$attempt"
-    cmake -S "$work/$attempt/bob39/firmware" -B "$build" -G Ninja \
+    "${build_env[@]}" cmake -S "$work/$attempt/bob39/firmware" -B "$build" -G Ninja \
         -DPICO_BOARD=pico2 -DCMAKE_BUILD_TYPE=Release -DPICO_SDK_PATH="$work/sdk" \
         -DPICO_TOOLCHAIN_PATH="$work/$arm" -Dpicotool_DIR="$work/local/lib/cmake/picotool"
-    cmake --build "$build" --target bob39 --parallel 3
+    "${build_env[@]}" cmake --build "$build" --target bob39 --parallel 3
 done
 cmp "$work/first/build/bob39.uf2" "$work/second/build/bob39.uf2"
 python3 "$work/first/bob39/tests/audit_arm.py" "$work/$arm/bin" "$work/first/build/bob39.elf"

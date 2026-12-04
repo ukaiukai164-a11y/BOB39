@@ -7,6 +7,7 @@ case "${1:-}" in
     *) echo "Usage: bash tools/test-host.sh {gcc|clang}" >&2; exit 2 ;;
 esac
 repo=$(git -C "$(dirname -- "$0")" rev-parse --show-toplevel)
+commit=$(git -C "$repo" rev-parse --verify HEAD)
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 mkdir "$work/context"
@@ -30,10 +31,9 @@ RUN rm -f /etc/apt/sources.list.d/ubuntu.sources && \
     rm -rf /var/lib/apt/lists/* /tmp/bootstrap-ca.crt
 DOCKERFILE
 
-commit=$(git -C "$repo" rev-parse --verify HEAD)
 printf 'Host source %s; runner %s %s\n' "$commit" "${ImageOS:-local}" "${ImageVersion:-}"
 # Only tracked source enters this temporary, offline and unprivileged process.
-git -C "$repo" archive "$commit" | docker run --rm -i --platform linux/amd64 \
+bash "$repo/tools/archive-commit.sh" "$repo" "$commit" | docker run --rm -i --platform linux/amd64 \
     --network=none --cap-drop=ALL --read-only --user 65534:65534 --tmpfs /tmp:exec \
     -e CXX="$cxx" -e BUILD_TYPE="$mode" -e BOB39_FLAGS="$flags" -e UBSAN_OPTIONS=halt_on_error=1 \
     "$(cat "$work/image")" sh -ec '
