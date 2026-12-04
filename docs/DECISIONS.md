@@ -24,9 +24,9 @@
 | CD-01/02 | PROPOSED | 102/99/60, strict rejection and fixed-width arithmetic. Owner to adopt the mapping after review. [Sampling decision and alternatives](adr/0001-dice-sampling.md) |
 | CD-03 | PROPOSED | Little-endian extraction of the 19-byte Polyseed input. The upstream byte-to-word codec is pinned. The dice-to-byte convention requires adoption. |
 | CD-04/05 | Baseline | Manual month, cursor 2026-12, zero features, unencrypted. The month mapping rejects wraparound. |
-| CD-06/07 | Reference inputs fixed for testing | Review the fixed-block SHA-256 implementation, CRC and field arithmetic against the upstream results. Dictionary licenses and hashes are recorded [alongside the tables](../core/third_party/README.md). |
+| CD-06/07 | Reference inputs fixed for testing | The fixed-block SHA-256, CRC32 and GF operations agree with the pinned public vectors. Keep these small encoders and retain upstream notices. Formal adoption is proposed in [ADR 0001](adr/0001-dice-sampling.md#g0で採用する候補と比較結果). Dictionary licenses and hashes are recorded [alongside the tables](../core/third_party/README.md). |
 | TC-POL-06 | APPROVED by Owner (PR #3) | Keep uniform sampling over all 150 bits and the current month rules. Retain arithmetic rejection only. The pinned v3.0.2 explicit-English decode checks the specification. For product recovery, the ordinary UI of Feather Wallet 2.9.1 on Linux x86-64 restores all six public fixtures, including both counterexamples, to the expected private spend key, private view key and primary address. Using the bundled Polyseed v2.0.0 English-first autodetection for this route lets BOB39 retain the full generator domain. The pinned Monero CLI still rejects two fixtures. Record that limitation and reverify each additional product, OS or version before claiming support. [Evidence](../tests/reference/README.md#english-restoration-and-language-detection) · [Rationale and alternatives](adr/0001-dice-sampling.md) |
-| Project license | OPEN | Owner chooses a distribution license before release. Upstream notices apply to the corresponding inputs. |
+| Project license | OPEN | Owner chooses the project license before release. Apache-2.0 is proposed. [Comparison, patent terms and upstream obligations](../core/third_party/README.md) |
 
 ## Change procedure
 1. Create Issue citing exact decision and affected spec IDs.

@@ -236,12 +236,14 @@ Polyseedから秘密鍵を生成する際、参照実装は**PBKDF2-HMAC-SHA256�
 | ID | 決定事項 | 推奨・状況 | 決定・検証先 |
 |---|---|---|---|
 | CD-01 | 形式別の回数と棄却閾値 | **提案：102 / 99 / 60回**。数学上の一様性・確率は確認済み。実装の複雑さを評価して承認する | `CRYPTO_SPEC.md` / `ARCHITECTURE.md` |
-| CD-02 | 33バイト整数の表現、比較、剰余 | 固定長・ヒープなしを優先。特に`l−1`による剰余の実装を要レビュー | `ARCHITECTURE.md` |
+| CD-02 | 33バイト整数の表現、比較、剰余 | 統合版は33バイト固定・ヒープなし、受理後のLegacy剰余は固定4段。境界の独立照合済み、G0で正式採否 | `ARCHITECTURE.md` |
 | CD-03 | Polyseedの実際のビット順・符号計算 | 参照版と辞書を固定。整数→19バイトの採用と曖昧な言語判定はADR 0001を参照 | `CRYPTO_SPEC.md` / `TEST_PLAN.md` |
 | CD-04 | Polyseed作成時期のUIと符号化 | 年→月の3ボタン選択とUNDO、**初期値2026年12月**を確定。月初00:00 UTC（規格初月だけEPOCH）→10ビットbirthdayの計算式を本書に定義。境界の試験はTC-POL-03/08 | `ARCHITECTURE.md` / `TEST_PLAN.md` |
 | CD-05 | seed offset・Polyseed passphrase暗号化 | **初回公開では非対応に決定**。将来の改善バックログで再評価 | `FUTURE_IMPROVEMENTS.md` |
-| CD-06 | SHA-256・CRC32・Polyseed多項式演算 | 監査可能な既存実装の再利用と最小依存を評価。独自暗号ライブラリを安易に発明しない | `ARCHITECTURE.md` |
+| CD-06 | SHA-256・CRC32・Polyseed多項式演算 | 必要な固定入力演算だけを実装し規範出力と照合済み。G0で現行実装の採否を判断 | `ARCHITECTURE.md` |
 | CD-07 | 参照コード・単語表のライセンス | 出典・ライセンス・必要なNOTICE・固定コミットを公開 | `ARCHITECTURE.md` / `TEST_PLAN.md` |
+
+比較と判断理由は[回数・実装・依存の採用候補](adr/0001-dice-sampling.md#g0で採用する候補と比較結果)、参照入力と本体のライセンスの区別は[出典とライセンス](../core/third_party/README.md)を参照。
 
 ## 10. 参考資料（規範上の優先度）
 
