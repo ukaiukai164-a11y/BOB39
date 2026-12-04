@@ -1,10 +1,10 @@
 # BOB39 — Test Plan（テスト計画）
 
-**Status:** Draft v0.7（TC-POL-06の改訂と構成Aの実機照合）
+**Status:** Draft v0.8（P3の証拠と全56要件の残件）
 
 **Last updated:** 2026-12-04
 
-**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.7 / `SYSTEM_REQUIREMENTS.md` v0.7 / `THREAT_MODEL.md` v0.4 / `CRYPTO_SPEC.md` v0.4 / `ARCHITECTURE.md` v0.6
+**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.7 / `SYSTEM_REQUIREMENTS.md` v0.7 / `THREAT_MODEL.md` v0.4 / `CRYPTO_SPEC.md` v0.4 / `ARCHITECTURE.md` v0.7
 
 ## 1. 目的・対象・判定原則
 
@@ -299,7 +299,7 @@ Evidence path / log hash / reviewer:
 Known limitations:
 ```
 
-- 公開入力とHost・製品の証拠は[参照試験記録](../tests/reference/README.md)、構成Aの実機観察は[統合版](../firmware/README.md#統合版の実機結果)と[PoC](../p1h/README.md#ownerの実機記録)、統合時点のCI結果は[PR #3](https://github.com/ukaiukai164-a11y/BOB39/pull/3)に記録する。
+- 公開入力とHost・製品の証拠は[参照試験記録](../tests/reference/README.md)、構成Aの実機観察は[統合版](../firmware/README.md#統合版の実機結果)と[PoC](../p1h/README.md#ownerの実機記録)、統合時点の結果は[PR #3](https://github.com/ukaiukai164-a11y/BOB39/pull/3)、P3候補のCI・成果物と再現結果は[PR #4](https://github.com/ukaiukai164-a11y/BOB39/pull/4)に記録する。
 - 公開テストのシードは**ダミーであり実資産用に使えない**ことを明記する。
 - スクリーンショット、UARTログ、メモリダンプ等は公開テスト値のみを用いて作成する。
 - テスト失敗は改修後に再実行し、再現条件と修正内容を残す。
@@ -347,6 +347,8 @@ Known limitations:
 - [Monero Core — crypto.cpp](https://github.com/monero-project/monero/blob/master/src/crypto/crypto.cpp)
 - [Polyseed reference implementation](https://github.com/tevador/polyseed)
 - [RP2350 documentation](https://www.raspberrypi.com/documentation/microcontrollers/microcontroller-chips.html)
+
+**v0.8（2026-12-04）**　P3の証拠と全56要件の残件を記録。
 
 **v0.7（2026-12-04）**　TC-POL-06の新旧条件と結果、TC-REL-02および関連UI・SEC観察を記録。
 

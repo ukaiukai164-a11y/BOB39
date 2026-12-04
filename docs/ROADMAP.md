@@ -1,10 +1,10 @@
 # BOB39 — Development Roadmap（開発ロードマップ）
 
-**Status:** Draft v0.2（統合版の受入状況と公開までの残件）
+**Status:** Draft v0.3（構成Aの品質検証・構成Bと初回公開の準備）
 
 **Last updated:** 2026-12-04
 
-**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.7 / `SYSTEM_REQUIREMENTS.md` v0.7 / `CRYPTO_SPEC.md` v0.4 / `THREAT_MODEL.md` v0.4 / `ARCHITECTURE.md` v0.6 / `TEST_PLAN.md` v0.7
+**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.7 / `SYSTEM_REQUIREMENTS.md` v0.7 / `CRYPTO_SPEC.md` v0.4 / `THREAT_MODEL.md` v0.4 / `ARCHITECTURE.md` v0.7 / `TEST_PLAN.md` v0.8
 
 ## 1. 目的と運用原則
 
@@ -135,13 +135,26 @@ python3 tools/check-sram-image.py "$PICO_SDK_PATH" build-tools/local/bin/picotoo
 | TC-HW | 操作と対照 | 合格に必要な証拠 |
 |---|---|---|
 | 01 | 型番・刻印を記録。構成AのBOOTSELで公開ROM先頭の版領域のみを `picotool save -r 0x10 0x14 rom-id.bin`、`od -An -tu1 -j3 -N1 rom-id.bin` で確認。SWDのSYSINFO.CHIP_ID（0x40000000）上位4ビットと照合。 | 実測したSi/ROMの組、資料版、適用エラッタ。A3/A4はROMまで照合。 |
-| 02 | Aを電源OFFからBOOTSEL起動。USB対応picotoolの `info -d` の結果からtype/package/secure boot/debug enable/secure debug enableだけを記録。SWDの公開ROM版読取りと通常電源で既知Aが起動することを確認。 | ブート・デバッグ・更新で実際に利用可能な経路とROMの表示値。表示されなかった属性は不明。OTPやSRAMを一括取得する必要はない。 |
+| 02 | Aを電源OFFからBOOTSEL起動。USB対応picotoolで次の読取り専用の照会を使う。SWDの公開ROM版読取りと通常電源で既知Aが起動することを確認。 | ブート・デバッグ・更新で実際に利用可能な経路とROMの表示値。表示されなかった属性は不明。OTPやSRAMを一括取得する必要はない。 |
 | 03 | 同じPC・プローブでAの公開ROM版読取りを陽性対照とし、Bの各コアと設定したデバッグレベルで同じアクセスを確認後、Aで再確認。 | 予定した制限が実測と一致。通信不良とアクセス拒否を区別。 |
 | 04 | 空の試験セッションで承認した試験鍵・別鍵・未署名・1ビット変更の各識別可能画像を用意しBの通常電源投入を比較。 | 信頼鍵の正常画像だけが実行される。拒否、別スロットや既存正常画像へのフォールバックをそれぞれ記録。 |
 | 05 | BOOTSELのUSB MSC/PICOBOOT、UART起動、SWDを事前の許可表と比較。専用試験フラッシュで更新中断後、事前保管した正常署名画像への復旧を試す。 | 更新権限・復旧できる経路と閉じた経路、停電と鍵紛失の結果を記録。想定した復旧ができない場合はBを推奨しない。 |
 | 06 | 最終署名イメージのLOAD_MAP、ベクタ、エントリ、コード・辞書・定数のアドレスと全ブート経路を照合。専用基板でSRAM候補の正規版が動作し変更品が拒否されるか確認。 | 検証後に使用する外部データや起動stubを特定し、残余リスクを判断。外部データ・代替起動・実行中の物理侵襲は個別評価。 |
 | 07 | 利用者が自分でソースを再ビルドし、オフラインで管理する専用試験鍵で署名。公開鍵指紋と署名前の内容を照合し、バックアップからの正規更新と別鍵の拒否を確認。 | 鍵所有者、保管・復旧責任、交換・失効の可否、喪失時の更新可否、署名前の再現性。個別鍵の署名済みUF2は別の成果物。 |
 | 08 | A/Bの部品調達、同じビルドの再現、設定確認・監査の手間、費用、所有者による更新・復旧と残余リスクを01〜07の記録で比較。 | 利用者が選べる導入法と制限、採用・見送りのOwner決定をADR化。専用基板・プローブ・予備部品の費用と不可逆設定失敗時の交換を含む。 |
+
+02で状態を照会するときは、一意の識別値などを記録に含めず、必要な属性だけを残す。フィールドが返らない場合は結果を不明と記録する。
+
+```sh
+set -o pipefail
+picotool info -d | awk '/^[[:space:]]*(type|package|secure boot|debug enable|secure debug enable):/'
+```
+
+**Ownerが専用B基板ごとに決める設定案**　設定票に基板とROM版、鍵所有者・対象スロット・別経路で照合した公開指紋、自己ビルド元と正常復旧用イメージの版／SHA、更新対象領域・UF2 family、復旧経路、停電・鍵紛失時の影響、承認日を記録する。候補は利用者鍵を信頼し署名済みpackaged SRAMを実行、全SWDデバッグとUART・USB PICOBOOT起動を閉じ、物理BOOTSELのUSB MSCを正規署名UF2の再導入経路として残す。MSCがデータを受領したこととROMが起動を許したことを別々に観察する。古い正常署名イメージへの復旧を許すかはロールバック方針と共に承認する。
+
+照合する公式の項目は `CRIT1.SECURE_BOOT_ENABLE`、`DEBUG_DISABLE` と `SECURE_DEBUG_DISABLE` の範囲、`BOOTKEY0..3` の公開鍵指紋、`BOOT_FLAGS1.KEY_VALID/KEY_INVALID`、`BOOT_FLAGS0.DISABLE_BOOTSEL_UART_BOOT`・`DISABLE_BOOTSEL_USB_PICOBOOT_IFC`・`DISABLE_BOOTSEL_USB_MSD_IFC`。有効な鍵のない署名強制は起動不能、失効優先、構成によって更新・救済経路を永久に失う。上の方針は仮案で、これらの項目への書込み値、スロット、鍵の承認は未実施。現在は有効な利用者鍵を登録したBでの証拠はない。[固定SDKのフィールド定義](https://github.com/raspberrypi/pico-sdk/blob/079c6f39023649b154152db30f1d781e884879bc/src/rp2350/hardware_regs/include/hardware/regs/otp_data.h)
+
+利用者による自己更新の候補は、承認したソースと固定環境からNO_FLASHのELFを再生成し、所有者のオフライン署名環境で所有者の試験鍵のパスを `TEST_SIGNER_PEM` に設定し、`picotool seal --hash --sign input.elf signed.elf "$TEST_SIGNER_PEM"`、次に `picotool uf2 convert signed.elf update.uf2 -o 0x10000000 --family rp2350-arm-s --abs-block` で包む順序。ファイルの検証結果と公開指紋を照合し、独立した正常画像と公開検証記録を保管する。鍵を失えばその鍵で新しい更新を署名できない。許可した署名済みバックアップの再導入可否は残存経路とロールバック下限による。B専用基板の許可された更新先・復旧の試験を通るまでは導入手順案とする。公開サンプル鍵の指紋を信頼鍵として登録しない。
 
 **出口条件（G5）：** TC-HW-01〜08を記録し、推奨するBの手順または採用見送りの根拠を確定する。Bが未検証なら「安全なB構成」とは表示せず、初回公開方針を再検討する。
 
@@ -193,6 +206,8 @@ python3 tools/check-sram-image.py "$PICO_SDK_PATH" build-tools/local/bin/picotoo
 ## 12. 今後の判断事項と改訂記録
 
 **残る採否判断**　構成Aのピン・デバウンス・レイアウト・消去再試行回数はP1-Hの設定を継承した。TC-UI-12の定量閾値、秘密残留の評価、構成Bの保護・更新・復旧方法とプロジェクトライセンスはOwner判断。
+
+**v0.3（2026-12-04）**　構成Aの品質検証・構成Bと初回公開の準備を記録。
 
 **v0.2（2026-12-04）**　PR #3の到達点とG0〜G6の残件を記録。
 
