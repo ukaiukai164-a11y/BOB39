@@ -53,6 +53,7 @@ python3 "$work/first/bob39/tests/audit_arm.py" "$work/$arm/bin" "$work/first/bui
 "$work/local/bin/picotool" info -a "$work/first/build/bob39.uf2"
 cp "$work/first/build/bob39.uf2" "$bundle/"
 cp "$work/first/build/bob39.elf" "$work/first/build/bob39.elf.map" "$bundle/inspection/"
+cp "$work/first/bob39/LICENSE" "$bundle/"
 cp "$work/first/bob39/core/third_party/"*.txt "$bundle/licenses/"
 cp "$work/first/bob39/tests/reference/monero-LICENSE.txt" "$bundle/licenses/"
 cp "$work/sdk/LICENSE.TXT" "$bundle/licenses/PICO-SDK-LICENSE.txt"
@@ -71,7 +72,7 @@ printf '%s\n' "$commit" > SOURCE_COMMIT
     "$work/$arm/bin/arm-none-eabi-g++" --version
     "$work/local/bin/picotool" version
 } > BUILD_INFO
-sha256sum bob39.uf2 SOURCE_COMMIT BUILD_INFO source.tar.gz licenses/* inspection/* > SHA256SUMS
+sha256sum bob39.uf2 SOURCE_COMMIT BUILD_INFO LICENSE source.tar.gz licenses/* inspection/* > SHA256SUMS
 sha256sum --check --strict SHA256SUMS
 mv -Tn -- "$bundle" "$dest"
 test ! -d "$bundle"
