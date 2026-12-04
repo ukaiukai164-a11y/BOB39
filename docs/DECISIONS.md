@@ -9,7 +9,7 @@
 
 ## Current baseline (do not silently change)
 - Three formats in initial MVP; hardware is non-wireless RP2350 / Pico 2 H target, 3 physical buttons LEFT/RIGHT/ENTER.
-- Physical independent fair d6 rolls; current fixed-length uniform rejection-sampling proposal 102/99/60; requires G0 reference verification.
+- Physical independent fair d6 rolls. The fixed-length 102/99/60 rejection sampler is implemented and checked against independent calculations. G0 tracks formal adoption of the mapping.
 - One-roll dice UNDO; Polyseed initial selection 2026-12, year/month selectors with UNDO; birthday encoding per reference, not exact calendar month in wallet.
 - Confirm user-requested secret destruction twice; 300s inactivity warning then 30s erase; any **new valid button press** clears the warning and is consumed, returning to another 300s window.
 - Erase SRAM secret material and attempt SSD1306 GDDRAM full wipe; failed acknowledgement => BLOCKED for new session until verified retry/startup-clearing path. Do not claim electrical/physical erase guarantee.
@@ -17,7 +17,7 @@
 - No password-based mnemonic encryption, wallet signing, secret persistence, network, or unapproved hardware entropy in MVP.
 - Source and built firmware planned; releases must include auditable source-build relationships.
 
-## G0 review items (2026-12-03)
+## Design decisions (updated 2026-12-04)
 
 | Item | State | Evidence and decision |
 |---|---|---|
@@ -25,7 +25,7 @@
 | CD-03 | PROPOSED | Little-endian extraction of the 19-byte Polyseed input. The upstream byte-to-word codec is pinned. The dice-to-byte convention requires adoption. |
 | CD-04/05 | Baseline | Manual month, cursor 2026-12, zero features, unencrypted. The month mapping rejects wraparound. |
 | CD-06/07 | Reference inputs fixed for testing | Review the fixed-block SHA-256 implementation, CRC and field arithmetic against the upstream results. Dictionary licenses and hashes are recorded [alongside the tables](../core/third_party/README.md). |
-| TC-POL-06 | OPEN | The pinned Monero CLI rejects two of six public English fixtures. Feather 2.9.1 restores all six to the expected account through its ordinary UI. Owner to choose whether that versioned route satisfies product compatibility or direct restoration in fixed Monero Core remains mandatory. The latter needs a wallet change or approval of the narrower sampling set. [Evidence](../tests/reference/README.md#english-restoration-and-language-detection) · [Decision and entropy analysis](adr/0001-dice-sampling.md) |
+| TC-POL-06 | APPROVED by Owner (PR #3) | Keep uniform sampling over all 150 bits and the current month rules. Retain arithmetic rejection only. The pinned v3.0.2 explicit-English decode checks the specification. For product recovery, the ordinary UI of Feather Wallet 2.9.1 on Linux x86-64 restores all six public fixtures, including both counterexamples, to the expected private spend key, private view key and primary address. Using the bundled Polyseed v2.0.0 English-first autodetection for this route lets BOB39 retain the full generator domain. The pinned Monero CLI still rejects two fixtures. Record that limitation and reverify each additional product, OS or version before claiming support. [Evidence](../tests/reference/README.md#english-restoration-and-language-detection) · [Rationale and alternatives](adr/0001-dice-sampling.md) |
 | Project license | OPEN | Owner chooses a distribution license before release. Upstream notices apply to the corresponding inputs. |
 
 ## Change procedure

@@ -1,8 +1,10 @@
 # BOB39 — Threat Model（脅威モデル）
 
 **Status:** Draft v0.4（VISION原本との照合・記述整理）  
-**Last updated:** 2026-11-18  
-**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.6 / `SYSTEM_REQUIREMENTS.md` v0.6 / `FUTURE_IMPROVEMENTS.md` v0.4
+
+**Last updated:** 2026-12-04
+
+**Upstream:** `VISION.md` v0.2 / `USER_REQUIREMENTS.md` v0.7 / `SYSTEM_REQUIREMENTS.md` v0.7 / `FUTURE_IMPROVEMENTS.md` v0.4
 
 ## 1. 目的と評価方法
 
