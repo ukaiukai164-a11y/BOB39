@@ -2,6 +2,8 @@
 
 非無線Pico 2 Hで3形式の生成を検証するための開発用イメージ。実機には下記の公開入力を使用する。試験記録には使用コミット、UF2のSHA-256、基板・OLEDと観察結果を記入する。既存P1-HのOwner報告は別の試験結果。[P1-Hの配線図とBOOTSEL手順](../p1h/README.md) · [採用した方式とPolyseedの復元条件](../docs/adr/0001-dice-sampling.md)
 
+**公開段階：Experimental / 開発・検証用。** 開発版のソース公開と正式MVPの受入G6は区別する。ビルド設定の `Release` はコンパイラの最適化構成を表し、正式MVPの受入完了を意味しない。[公開方針](../docs/ROADMAP.md#開発版の先行公開) · [最新の検証状況](../docs/VERIFICATION_STATUS.md)
+
 ## Host
 
 リポジトリのルートで実行する。C++17、Python 3、CMake、Ninjaが必要。通常のHost試験は同梱の公開ベクトルを使用する。期待値の再生成には固定した上流ソースを使う。[参照の取得・照合手順](../tests/reference/README.md)
@@ -133,6 +135,8 @@ build-product-host/test_app tests/reference/vectors.tsv --public-preview > polys
 5. この確認で分かる消去は画面と状態の変化まで。測定器がある場合は同じFINISHで次表のI²C全域ゼロ転送を捕捉する。SWDによる本体画素の検査は対応ELFを使う別セッションで行う。測れなかった項目はNOT RUNとして残す。
 
 ## 残る実機試験（構成A）
+
+以下は測定手順と判定範囲の一覧。2026-12-31〜2027-01-01（JST）に受領した写真・中間記録・ローカル検証報告の内容は、[追加実測報告](../docs/VERIFICATION_STATUS.md#構成aの追加実測報告)で管理する。先の試験記録の未測定表記は各報告時点に対応し、追加報告の受領と元ログの突合完了、G4全体の受入は区別する。
 
 ### 測定器を使う項目
 

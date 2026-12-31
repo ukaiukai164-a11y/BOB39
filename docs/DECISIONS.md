@@ -15,9 +15,9 @@
 - Erase SRAM secret material and attempt SSD1306 GDDRAM full wipe; failed acknowledgement => BLOCKED for new session until verified retry/startup-clearing path. Do not claim electrical/physical erase guarantee.
 - Users can choose configuration A or B at installation. A is the reflashable development configuration. Adoption of B requires successful verification on a separate test board and an Owner decision. The user controls the signing key.
 - No password-based mnemonic encryption, wallet signing, secret persistence, network, or unapproved hardware entropy in MVP.
-- Source and built firmware planned; releases must include auditable source-build relationships.
+- Development source publication may precede G6 while verification continues. Formal MVP acceptance retains all existing requirements and gates. Published firmware must include auditable source-build relationships.
 
-## Design decisions (updated 2026-12-04)
+## Design decisions (updated 2027-01-01)
 
 | Item | State | Evidence and decision |
 |---|---|---|
@@ -30,6 +30,7 @@
 | TC-UI-12 | APPROVED by Owner (PR #4) | Acceptance prioritizes correct input and legibility across all three formats. Require no unintended roll confirmation, no uncorrected input error, exact words/numbers/order without clipping or omissions, no unintended erasure, one-roll UNDO as specified, complete generation, browsing and exit using three buttons, and every word clearly readable. Elapsed time, button presses, errors and UNDO counts may be recorded to guide improvements. The former speed, press and UNDO limits were proposals. The revised criteria impose no such limits. [Hardware procedure](../firmware/README.md#差分実機確認) |
 | Configuration B | Installation choice APPROVED by Owner (PR #4), B qualification OPEN | Users choose their installation configuration. The signed SRAM candidate has host evidence. Board identity, trusted key, debug and update policy, irreversible settings and recovery require a separate board and Owner decision. [G5 acceptance and candidate settings](ROADMAP.md#8-p4構成bの試験専用基板での検証) |
 | Project license | APPROVED by Owner (PR #4) | MIT applies to BOB39's original work. Third-party code, dictionaries, test data and tools retain their respective licenses and notices. [MIT license](../LICENSE) · [Third-party inventory](../core/third_party/README.md) |
+| Development publication | APPROVED by Owner (2027-01-01) | Publish development sources, specifications and public-input reproduction instructions while hardware verification continues. Mark the development version Experimental. Keep the 56 Must requirements and G4/G5/G6 acceptance conditions; publication does not turn incomplete tests into PASS. Development firmware, if distributed, includes the existing source/build/license bundle and a pre-release designation. Owner reviews and merges the preparation changes and controls repository visibility. [Decision and alternatives](adr/0002-development-publication.md) · [Verification status](VERIFICATION_STATUS.md) |
 
 **G0 complete.** CD-01 through CD-07, the reference revisions, dictionary digests, metadata layout and acceptance conditions are recorded. The Owner's PR #4 approval rests on the sampling proof, independent BigInt and upstream comparisons, and implementation review. Assurance about physical side channels and memory or display remanence is evaluated under G4/G5. [Approved crypto specification](CRYPTO_SPEC.md) · [Gate definitions](TEST_PLAN.md#10-開発段階別の受入ゲート)
 
